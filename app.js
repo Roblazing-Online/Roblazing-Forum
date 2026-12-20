@@ -3,6 +3,7 @@
 // Публичный (anon) ключ предназначен для браузера и безопасен только вместе с правилами RLS из supabase.sql.
 // Секретный ключ service_role сюда вставлять НЕЛЬЗЯ.
 const SB_URL='https://lozbrticgjdxistzqyby.supabase.co',SB_KEY='sb_publishable_17BpXFEOehlaYM8wG1GZ6A_prOUUqGG';
+const LAND=location.search+location.hash,LOCP=location.pathname;
 try{if(top!==self)top.location=self.location}catch(e){document.documentElement.innerHTML=''}
 const sb=(!/YOUR-/.test(SB_URL+SB_KEY)&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}}):null;
 const P={mega:'m3 11 18-5v12L3 14v-3z|M11.6 16.8a3 3 0 1 1-5.8-1.6',book:'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z|M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z',rocket:'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z|m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z|M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0|M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5',cap:'M22 10 12 5 2 10l10 5 10-5z|M6 12v5c3 3 9 3 12 0v-5',bulb:'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5|M9 18h6|M10 22h4',chat:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',shield:'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',gear:'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z|M12 2v3|M12 19v3|M4.9 4.9 7 7|M17 17l2.1 2.1|M2 12h3|M19 12h3|M4.9 19.1 7 17|M17 7l2.1-2.1',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z|M22 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75',user:'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2|M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',search:'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z|m21 21-4.3-4.3',down:'m6 9 6 6 6-6',login:'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|m10 17 5-5-5-5|M15 12H3',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4|m16 17 5-5-5-5|M21 12H9',chart:'M12 20V10|M18 20V4|M6 20v-4',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z|M14 2v6h6|M16 13H8|M16 17H8',ok:'M20 6 9 17l-5-5',warn:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z|M12 8v4|M12 16h.01',pin:'M12 17v5|M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',plus:'M5 12h14|M12 5v14',trash:'M3 6h18|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',crown:'m2 4 3 12h14l3-12-6 7-4-7-4 7z|M5 20h14',rl:'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8|M3 3v5h5',rr:'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8|M21 3v5h-5',img:'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z|m21 15-5-5L5 21|M10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z',mail:'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z|m22 7-10 6L2 7',inbox:'M22 12h-6l-2 3h-4l-2-3H2|M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'};
@@ -69,13 +70,13 @@ function modal(kind){
   try{
    if(kind==='login'){const {error}=await sb.auth.signInWithPassword({email:d.e.trim(),password:d.p});if(error)return err('Неверная почта или пароль, либо почта не подтверждена.');await after()}
    else if(kind==='reg'){const u=d.u.trim();if(d.p.toLowerCase().includes(u.toLowerCase()))return err('Пароль не должен содержать никнейм.');
-    const {data,error}=await sb.auth.signUp({email:d.e.trim(),password:d.p,options:{data:{nick:u},emailRedirectTo:BASE+'confirmed.html'}});
+    const {data,error}=await sb.auth.signUp({email:d.e.trim(),password:d.p,options:{data:{nick:u},emailRedirectTo:BASE}});
     if(error)return err(/password/i.test(error.message)?'Пароль слишком простой. Нужно 12+ символов.':'Никнейм занят или недопустим, либо почта уже используется.');
-    if(data.session)await after();else{wait={e:d.e.trim(),p:d.p};sessionStorage.setItem('rb_wait',wait.e);dlg.close();location.hash='#/verify'}}
+    if(data.session)await after();else{wait={e:d.e.trim(),p:d.p};sessionStorage.setItem('rb_wait',wait.e);dlg.close();history.pushState(null,'','#/verify');chrome();verifyPage();window.scrollTo(0,0)}}
    else if(kind==='mfa'){const {data:f}=await sb.auth.mfa.listFactors(),fa=f&&f.totp&&f.totp[0];if(!fa)return err('Двухфакторная защита не найдена.');
     const ch=await sb.auth.mfa.challenge({factorId:fa.id});if(ch.error)return err('Не удалось начать проверку.');
     const v=await sb.auth.mfa.verify({factorId:fa.id,challengeId:ch.data.id,code:d.c.trim()});if(v.error)return err('Неверный код.');await after()}
-   else if(kind==='forgot'){await sb.auth.resetPasswordForEmail(d.e.trim(),{redirectTo:location.origin+location.pathname});dlg.close();toast('Если такая почта есть, мы отправили ссылку')}
+   else if(kind==='forgot'){await sb.auth.resetPasswordForEmail(d.e.trim(),{redirectTo:BASE+'index.html'});dlg.close();toast('Если такая почта есть, мы отправили ссылку')}
    else{const {error}=await sb.auth.updateUser({password:d.p});if(error)return err('Не удалось сменить пароль. Запросите новую ссылку.');dlg.close();await loadSession();await refresh();route();toast('Пароль изменён')}
   }finally{btn.disabled=false}}
 }
@@ -189,28 +190,33 @@ function profile(){
 }
 function rules(){app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>Правила</span></div><div class="ph"><span class="tile" style="--c:#8b5cf6">${ic('book')}</span><div><h1>Правила форума</h1><p>Прочитайте перед тем, как писать</p></div></div><ol class="rl">${RULES.map((r,i)=>`<li class="card" style="--d:${i}"><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>`}
 function nf(){app.innerHTML=`<div class="card empty" style="margin-top:40px">${ic('warn')}<h2>Страница не найдена</h2><a class="btn pr" href="#/">На главную</a></div>`}
+function confirmedPage(bad){
+ app.innerHTML=bad?`<div class="card wait"><div class="env" style="background:rgba(245,158,11,.15);color:#f59e0b">${ic('warn')}</div><h1 style="margin:0;font-size:26px">Ссылка недействительна</h1><p class="mu" style="margin:0">Она устарела или уже использована. Если почта подтверждена, просто войдите. Если нет, зарегистрируйтесь заново или запросите письмо повторно.</p><div class="bt"><button class="btn pr" id="cl">Войти</button><a class="btn" href="#/">На форум</a></div></div>`:`<div class="card wait"><div class="env" style="background:rgba(34,197,94,.15);color:#22c55e">${ic('ok')}</div><h1 style="margin:0;font-size:26px">Почта подтверждена</h1><p class="mu" style="margin:0">${S&&S.name?'Вы вошли как '+esc(disp(S.name))+'.':'Аккаунт активирован. Войдите, используя свою почту и пароль.'}</p><div class="bt">${S&&S.name?'':'<button class="btn pr" id="cl">Войти</button>'}<a class="btn" href="#/">На форум</a></div></div>`;
+ const c=$('#cl');if(c)c.onclick=()=>modal('login')}
 function verifyPage(){
  const email=(wait&&wait.e)||sessionStorage.getItem('rb_wait');
  if(!email){location.hash='#/';return}
  app.innerHTML=`<div class="card wait"><div class="env">${ic('mail')}</div><h1 style="margin:0;font-size:26px">Подтвердите почту</h1><p class="mu" style="margin:0">Мы отправили письмо на <b style="color:var(--ink)">${esc(email)}</b>. Откройте его и нажмите на ссылку. Это можно сделать и с телефона.</p><div class="mu" style="display:flex;gap:10px;align-items:center"><span class="spin"></span>Ожидаем подтверждение…</div><div class="bt"><button class="btn pr" id="rs">Отправить письмо ещё раз</button><button class="btn" id="vl">Я подтвердил(а), войти</button></div><span class="mu" style="font-size:13px">Письмо не пришло? Проверьте папку «Спам».</span></div>`;
  $('#vl').onclick=()=>modal('login');
  const rs=$('#rs');let left=0;const tick=()=>{rs.disabled=left>0;rs.textContent=left>0?`Отправить ещё раз (${left})`:'Отправить письмо ещё раз'};
- rs.onclick=async()=>{const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:BASE+'confirmed.html'}});if(error)return toast('Не удалось отправить. Подождите минуту.',1);toast('Письмо отправлено повторно');left=60;tick();const iv=setInterval(()=>{left--;tick();if(left<=0)clearInterval(iv)},1000)};
+ rs.onclick=async()=>{const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:BASE}});if(error)return toast('Не удалось отправить. Подождите минуту.',1);toast('Письмо отправлено повторно');left=60;tick();const iv=setInterval(()=>{left--;tick();if(left<=0)clearInterval(iv)},1000)};
  clearInterval(wt);
  if(wait&&wait.p)wt=setInterval(async()=>{
   if(location.hash!=='#/verify'){clearInterval(wt);return}
   const {error}=await sb.auth.signInWithPassword({email:wait.e,password:wait.p});
-  if(!error){clearInterval(wt);wait=null;sessionStorage.removeItem('rb_wait');await loadSession();if(pend){modal('mfa');return}await refresh();location.hash='#/';toast('Почта подтверждена, добро пожаловать')}
+  if(!error){clearInterval(wt);wait=null;sessionStorage.removeItem('rb_wait');await loadSession();if(pend){modal('mfa');return}await refresh();location.hash='#/confirmed'}
   else if(error.code!=='email_not_confirmed'&&!/confirm/i.test(error.message||''))clearInterval(wt)},12000)
 }
 const banner=()=>S&&S.name&&['dev','admin'].includes(S.role)&&S.aal!=='aal2'?`<div class="card box" style="margin-top:24px;border-color:#f59e0b"><b>Права администрации не действуют</b><span class="mu">Включите двухфакторную защиту в <a href="#/profile" style="color:var(--ac2)">профиле</a>, затем войдите заново с кодом.</span></div>`:'';
 function route(){const [,k,a]=location.hash.split('/');chrome();
  if(loadErr){app.innerHTML=`<div class="card empty" style="margin-top:40px">${ic('warn')}<h2>Не удалось загрузить форум</h2><button class="btn pr" id="rt">Повторить</button></div>`;$('#rt').onclick=async()=>{await refresh();route()};return}
- if(!k)home();else if(k==='s')section(a);else if(k==='t')topic(a);else if(k==='new')newTopic(a);else if(k==='members')members();else if(k==='rules')rules();else if(k==='profile')profile();else if(k==='verify')verifyPage();else if(k==='u')userPage(a);else nf();
+ if(!k)home();else if(k==='s')section(a);else if(k==='t')topic(a);else if(k==='new')newTopic(a);else if(k==='members')members();else if(k==='rules')rules();else if(k==='profile')profile();else if(k==='verify')verifyPage();else if(k==='confirmed')confirmedPage(false);else if(k==='linkbad')confirmedPage(true);else if(k==='u')userPage(a);else nf();
  const b=banner();if(b)app.insertAdjacentHTML('afterbegin',b);window.scrollTo(0,0)}
 async function init(){
  if(!sb){app.innerHTML=`<div class="card box" style="margin-top:40px"><h2 style="margin:0">Форум не настроен</h2><p class="mu" style="margin:0">Впишите адрес проекта и публичный ключ Supabase в начале app.js. Подробности в README.md.</p></div>`;return}
  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>modal('newpw'),0)});
- await loadSession();await refresh();route();if(pend)modal('mfa');
+ await loadSession();await refresh();
+ if(/[?&]code=|error_code=|[#&]error=/.test(LAND)&&!/index\.html$/.test(LOCP))history.replaceState(null,'',LOCP+(/error/.test(LAND)?'#/linkbad':'#/confirmed'));
+ route();if(pend)modal('mfa');
  addEventListener('hashchange',async()=>{if(Date.now()-lastLoad>15000)await refresh();route()})}
 init();
