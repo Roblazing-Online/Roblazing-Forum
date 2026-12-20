@@ -1,0 +1,200 @@
+'use strict';
+// ====== НАСТРОЙКА: впишите данные своего проекта Supabase (Project Settings → API) ======
+// Публичный (anon) ключ предназначен для браузера и безопасен только вместе с правилами RLS из supabase.sql.
+// Секретный ключ service_role сюда вставлять НЕЛЬЗЯ.
+const SB_URL='https://YOUR-PROJECT.supabase.co',SB_KEY='YOUR-ANON-PUBLIC-KEY';
+try{if(top!==self)top.location=self.location}catch(e){document.documentElement.innerHTML=''}
+const sb=(!/YOUR-/.test(SB_URL+SB_KEY)&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}}):null;
+const P={mega:'m3 11 18-5v12L3 14v-3z|M11.6 16.8a3 3 0 1 1-5.8-1.6',book:'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z|M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z',rocket:'M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z|m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z|M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0|M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5',cap:'M22 10 12 5 2 10l10 5 10-5z|M6 12v5c3 3 9 3 12 0v-5',bulb:'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5|M9 18h6|M10 22h4',chat:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',shield:'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z',gear:'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z|M12 2v3|M12 19v3|M4.9 4.9 7 7|M17 17l2.1 2.1|M2 12h3|M19 12h3|M4.9 19.1 7 17|M17 7l2.1-2.1',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2|M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z|M22 21v-2a4 4 0 0 0-3-3.87|M16 3.13a4 4 0 0 1 0 7.75',user:'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2|M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',search:'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z|m21 21-4.3-4.3',down:'m6 9 6 6 6-6',login:'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4|m10 17 5-5-5-5|M15 12H3',out:'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4|m16 17 5-5-5-5|M21 12H9',chart:'M12 20V10|M18 20V4|M6 20v-4',file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z|M14 2v6h6|M16 13H8|M16 17H8',ok:'M20 6 9 17l-5-5',warn:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z|M12 8v4|M12 16h.01',pin:'M12 17v5|M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',plus:'M5 12h14|M12 5v14',trash:'M3 6h18|M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6|M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',crown:'m2 4 3 12h14l3-12-6 7-4-7-4 7z|M5 20h14',rl:'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8|M3 3v5h5',rr:'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8|M21 3v5h-5',img:'M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z|m21 15-5-5L5 21|M10 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z',inbox:'M22 12h-6l-2 3h-4l-2-3H2|M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'};
+const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n].split('|').map(d=>`<path d="${d}"/>`).join('')}</svg>`;
+const G=[{t:'Основной раздел',s:[
+ {id:'news',t:'Новости проекта',d:'Главные события и объявления проекта',i:'mega',c:'#3b82f6',restr:1},
+ {id:'rules',t:'Правила проекта',d:'Правила игры и поведения на форуме',i:'book',c:'#8b5cf6',restr:1},
+ {id:'updates',t:'Обновления',d:'Изменения и нововведения в игре',i:'rocket',c:'#22c55e',restr:1}]},
+ {t:'Сообщество',s:[
+ {id:'help',t:'Помощь новичкам',d:'Ответы на вопросы об игре',i:'cap',c:'#f59e0b'},
+ {id:'ideas',t:'Предложения',d:'Идеи по улучшению проекта',i:'bulb',c:'#eab308'},
+ {id:'chat',t:'Общение',d:'Свободное общение игроков',i:'chat',c:'#3b82f6'}]},
+ {t:'Поддержка',s:[
+ {id:'reports',t:'Жалобы и обращения',d:'Обращения к администрации проекта',i:'shield',c:'#ef4444'},
+ {id:'tech',t:'Технический раздел',d:'Ошибки и техническая помощь',i:'gear',c:'#8b5cf6'}]}];
+const ALL=G.flatMap(g=>g.s),secOf=id=>ALL.find(s=>s.id===id);
+const RULES=[['Уважайте участников','Без оскорблений, травли и провокаций, ни на форуме, ни в игре.'],['Один вопрос — одна тема','Перед созданием темы воспользуйтесь поиском по форуму.'],['Жалобы только с доказательствами','Прикладывайте видео или скриншоты, указывайте ник и время нарушения.'],['Не публикуйте личные данные','Ни свои, ни чужие: адреса, телефоны, пароли и коды.'],['Без рекламы','Сторонние проекты, серверы и сервисы продвигать нельзя.'],['Решения администрации','Не согласны с решением? Напишите в разделе «Жалобы и обращения».']];
+const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let profiles=[],topics=[],S=null,pend=false,loadErr=false,lastLoad=0;
+const prof=n=>profiles.find(p=>p.nick===n)||{},disp=n=>prof(n).dn||n||'?',rl=n=>prof(n).role||'user';
+const hue=n=>[...String(n)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+const imgOk=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s);
+const av=(n,c='')=>{const p=prof(n);return imgOk(p.av)?`<span class="av ${c}" style="background-image:url(${p.av})" role="img" aria-label="${esc(disp(n))}"></span>`:`<span class="av ${c}" style="background:linear-gradient(135deg,hsl(${hue(n)} 80% 58%),hsl(${hue(n)+45} 80% 42%))">${esc(disp(n)[0].toUpperCase())}</span>`};
+const role=n=>rl(n)==='dev'?`<span class="role">${ic('crown')}Разработчик</span>`:rl(n)==='admin'?`<span class="role">${ic('shield')}Главный администратор</span>`:'<span class="role u">Участник</span>';
+const aal2=()=>!!S&&S.aal==='aal2',staff=()=>!!S&&['dev','admin'].includes(S.role)&&aal2(),devOn=()=>!!S&&S.role==='dev'&&aal2(),canPost=s=>!!S&&!!S.name&&(!s.restr||staff());
+const tile=s=>`<span class="tile" style="--c:${s.c}">${ic(s.i)}</span>`;
+const em=e=>/row-level|permission|forbidden|denied/i.test(e.message||'')?'Недостаточно прав для этого действия.':/rate|limit|too many/i.test(e.message||'')?'Слишком часто. Подождите немного.':'Не удалось выполнить действие.';
+function toast(m,bad){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.setAttribute('role','status');t.innerHTML=ic(bad?'warn':'ok')+'<span>'+esc(m)+'</span>';document.body.append(t);setTimeout(()=>t.remove(),3200)}
+async function loadSession(){
+ S=null;pend=false;const {data:{session}}=await sb.auth.getSession();if(!session)return;
+ const {data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){pend=true;return}
+ S={id:session.user.id,email:session.user.email,aal:a?a.currentLevel:'aal1',role:'user',name:''}}
+async function refresh(){
+ const [a,b]=await Promise.all([sb.from('profiles').select('id,nick,dn,bio,av,role,created_at'),
+  sb.from('topics').select('id,sec,title,pinned,created_at,updated_at,author:profiles!author_id(nick),posts(id,body,created_at,author:profiles!author_id(nick))').order('updated_at',{ascending:false}).limit(300)]);
+ if(a.error||b.error){loadErr=true;return}
+ loadErr=false;lastLoad=Date.now();profiles=a.data;
+ topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?t.author.nick:'?',ts:+new Date(t.updated_at),pinned:t.pinned,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?p.author.nick:'?',t:p.body,ts:+new Date(p.created_at)}))}));
+ if(S){const m=profiles.find(p=>p.id===S.id);S.name=m?m.nick:'';S.role=m?m.role:'user'}}
+function chrome(){
+ const k=location.hash.split('/')[1]||'';
+ $('#nav').innerHTML=[['','Форум','chat'],['members','Участники','users'],['rules','Правила','book']].map(([h,t,i])=>`<a href="#/${h}" class="${(k===h||(h===''&&['s','t','new'].includes(k)))?'on':''}">${ic(i)}<span>${t}</span></a>`).join('');
+ $('#auth').innerHTML=S&&S.name?`<div class="me"><a class="chip" href="#/profile" aria-label="Мой профиль">${av(S.name)}<span>${esc(disp(S.name))}</span></a><button class="btn sm" id="out" aria-label="Выйти">${ic('out')}</button></div>`:`<div class="me"><button class="btn" id="li">${ic('login')}Войти</button><button class="btn pr" id="rg">Регистрация</button></div>`;
+ if(S&&S.name)$('#out').onclick=async()=>{await sb.auth.signOut();S=null;route();toast('Вы вышли из аккаунта')};else{$('#li').onclick=()=>modal('login');$('#rg').onclick=()=>modal('reg')}}
+async function after(){await loadSession();if(pend){modal('mfa');return}await refresh();dlg.close();route();toast('Добро пожаловать'+(S&&S.name?', '+disp(S.name):''))}
+function modal(kind){
+ const tabs=(kind==='login'||kind==='reg')?`<div class="tabs"><button type="button" data-k="login" class="${kind==='login'?'on':''}">Вход</button><button type="button" data-k="reg" class="${kind==='reg'?'on':''}">Регистрация</button></div>`:'';
+ const F={login:['Вход на форум','Почта и пароль аккаунта','<label>Почта<input name="e" type="email" autocomplete="email" required></label><label>Пароль<input name="p" type="password" autocomplete="current-password" required></label>','Войти'],
+ reg:['Создать аккаунт','Нужна рабочая почта: на неё придёт ссылка подтверждения','<label>Никнейм<input name="u" pattern="[A-Za-z0-9_]{3,24}" title="3–24 символа: латиница, цифры, _" required></label><label>Почта<input name="e" type="email" autocomplete="email" required></label><label>Пароль, от 12 символов<input name="p" type="password" minlength="12" autocomplete="new-password" required></label>','Создать аккаунт'],
+ mfa:['Код из приложения','Введите 6-значный код из приложения-аутентификатора','<label>Код<input name="c" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>','Подтвердить'],
+ forgot:['Сброс пароля','Пришлём ссылку для нового пароля','<label>Почта<input name="e" type="email" autocomplete="email" required></label>','Отправить ссылку'],
+ newpw:['Новый пароль','Придумайте пароль от 12 символов','<label>Пароль<input name="p" type="password" minlength="12" autocomplete="new-password" required></label>','Сохранить']}[kind];
+ dlg.innerHTML=`${tabs}<h3>${F[0]}</h3><p>${F[1]}</p><form id="f">${F[2]}<div class="err" id="e" role="alert"></div><button class="btn pr">${F[3]}</button></form>${kind==='login'?'<p style="margin-top:12px"><a href="#" id="fg" style="color:var(--ac2)">Забыли пароль?</a></p>':''}<p style="margin-top:12px"><a href="#" id="x">Закрыть</a></p>`;
+ dlg.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>modal(b.dataset.k));
+ $('#x').onclick=e=>{e.preventDefault();dlg.close()};const fg=$('#fg');if(fg)fg.onclick=e=>{e.preventDefault();modal('forgot')};
+ if(!dlg.open)dlg.showModal();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+ const err=m=>{$('#e').textContent=m},btn=dlg.querySelector('form .pr');
+ $('#f').onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target));btn.disabled=true;
+  try{
+   if(kind==='login'){const {error}=await sb.auth.signInWithPassword({email:d.e.trim(),password:d.p});if(error)return err('Неверная почта или пароль, либо почта не подтверждена.');await after()}
+   else if(kind==='reg'){const u=d.u.trim();if(d.p.toLowerCase().includes(u.toLowerCase()))return err('Пароль не должен содержать никнейм.');
+    const {data,error}=await sb.auth.signUp({email:d.e.trim(),password:d.p,options:{data:{nick:u},emailRedirectTo:location.origin+location.pathname}});
+    if(error)return err(/password/i.test(error.message)?'Пароль слишком простой. Нужно 12+ символов.':'Никнейм занят или недопустим, либо почта уже используется.');
+    if(data.session)await after();else{dlg.close();toast('Проверьте почту и подтвердите адрес, затем войдите')}}
+   else if(kind==='mfa'){const {data:f}=await sb.auth.mfa.listFactors(),fa=f&&f.totp&&f.totp[0];if(!fa)return err('Двухфакторная защита не найдена.');
+    const ch=await sb.auth.mfa.challenge({factorId:fa.id});if(ch.error)return err('Не удалось начать проверку.');
+    const v=await sb.auth.mfa.verify({factorId:fa.id,challengeId:ch.data.id,code:d.c.trim()});if(v.error)return err('Неверный код.');await after()}
+   else if(kind==='forgot'){await sb.auth.resetPasswordForEmail(d.e.trim(),{redirectTo:location.origin+location.pathname});dlg.close();toast('Если такая почта есть, мы отправили ссылку')}
+   else{const {error}=await sb.auth.updateUser({password:d.p});if(error)return err('Не удалось сменить пароль. Запросите новую ссылку.');dlg.close();await loadSession();await refresh();route();toast('Пароль изменён')}
+  }finally{btn.disabled=false}}
+}
+function scene(){let s=7,x=0,b='';const r=()=>(s=s*16807%2147483647)/2147483647;
+ while(x<1000){const w=24+r()*36|0,h=50+r()*120|0;b+=`<rect x="${x}" y="${250-h}" width="${w}" height="${h}" fill="${r()>.5?'#101936':'#0d1530'}"/>`;
+  for(let y=250-h+8;y<240;y+=14)for(let m=x+5;m<x+w-8;m+=11)if(r()>.76)b+=`<rect class="w" x="${m}" y="${y}" width="4" height="6" fill="#ffd27a" style="animation-delay:${(r()*5).toFixed(1)}s"/>`;x+=w+3}
+ return `<svg class="sc" viewBox="0 0 1000 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1a3d"/><stop offset=".55" stop-color="#7a4a7e"/><stop offset="1" stop-color="#ff8a3c"/></linearGradient><radialGradient id="sg"><stop offset="0" stop-color="#fff2c4"/><stop offset=".35" stop-color="#ffb04a" stop-opacity=".8"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a45"/><stop offset="1" stop-color="#0b0e1c"/></linearGradient></defs>
+ <rect width="1000" height="236" fill="url(#sk)"/><circle class="sun" cx="760" cy="190" r="110" fill="url(#sg)"/>${b}
+ <path d="M300 168h700v6H300z" fill="#1a2140"/><path d="M360 174v30M520 174v30M680 174v30M840 174v30" stroke="#1a2140" stroke-width="5"/>
+ <rect y="206" width="1000" height="40" fill="url(#gr)"/><ellipse cx="780" cy="214" rx="220" ry="7" fill="#ff9a50" opacity=".35"/>
+ <g style="transform:translate(640px,76px) scale(.9);animation:sway 3s infinite ease-in-out"><ellipse cx="170" cy="142" rx="170" ry="10" fill="#000" opacity=".45"/>
+ <path d="M14 110 28 84Q44 58 90 52H210Q248 56 266 80L304 90Q326 96 328 112V128H10z" fill="#e9eef8"/><path d="M62 84Q72 62 100 60H150V84zM158 60H206Q228 64 242 84H158z" fill="#17223f"/><path d="M10 104H328V112H10z" fill="#2f5fd0"/>
+ <circle class="lr" cx="130" cy="46" r="16" fill="#ff2a2a" opacity=".5"/><circle class="lb" cx="190" cy="46" r="16" fill="#2a6bff" opacity=".5"/><rect class="lr" x="118" y="44" width="28" height="8" rx="3" fill="#ff3b3b"/><rect class="lb" x="176" y="44" width="28" height="8" rx="3" fill="#3b7bff"/>
+ <path d="M318 96 340 100V108L322 106z" fill="#fff6c8"/><circle cx="68" cy="132" r="22" fill="#080b14"/><circle cx="68" cy="132" r="11" fill="#3a4466"/><circle cx="262" cy="132" r="22" fill="#080b14"/><circle cx="262" cy="132" r="11" fill="#3a4466"/></g></svg>`}
+const cnt=id=>topics.filter(t=>t.sec===id),pcnt=id=>cnt(id).reduce((a,t)=>a+t.posts.length,0);
+function home(){
+ const members=profiles.length,newest=[...profiles].sort((a,b)=>a.created_at<b.created_at?1:-1)[0],tp=topics.reduce((a,t)=>a+t.posts.length,0);let d=2;
+ app.innerHTML=`<section class="card hero" style="--d:0">${scene()}<img class="bg" id="hb" src="city.jpg" alt="" hidden><div class="hc"><h1>Форум проекта</h1><p>Официальное сообщество Roblazing Online</p><div class="search">${ic('search')}<input id="q" placeholder="Поиск по форуму..." autocomplete="off" aria-label="Поиск по форуму"><div id="res"></div></div></div></section>
+ <div class="grid"><div>${G.map(g=>`<section class="card grp" style="--d:${d++}"><button class="gh" aria-expanded="true"><span class="bar2"></span><h2>${g.t}</h2>${ic('down')}</button><div class="gb"><div>${g.s.map(s=>{const t=[...cnt(s.id)].sort((a,b)=>b.ts-a.ts)[0];return `<a class="row" href="#/s/${s.id}">${tile(s)}<span class="rt"><b>${s.t}</b><small>${s.d}</small></span><span class="n"><b data-n="${cnt(s.id).length}">0</b><small>Темы</small></span><span class="n"><b data-n="${pcnt(s.id)}">0</b><small>Сообщения</small></span><span class="lt">${t?`<b>${esc(t.title)}</b>${esc(disp(t.author))}`:'Нет тем'}</span></a>`}).join('')}</div></div></section>`).join('')}</div>
+ <aside><div class="card" style="--d:3"><h3>${ic('chart')}Статистика форума</h3><div class="st">${ic('file')}Темы<b data-n="${topics.length}">0</b></div><div class="st">${ic('chat')}Сообщения<b data-n="${tp}">0</b></div><div class="st">${ic('users')}Участники<b data-n="${members}">0</b></div><div class="hr"></div><div class="st">${ic('user')}Новый участник<b>${esc(newest?disp(newest.nick):'—')}</b></div></div>
+ <div class="card" style="--d:4"><h3><span class="dot"></span>Сейчас на форуме<span class="cnt">${S?1:0}</span></h3>${S?`<div class="st">${av(S.name)}<span style="color:var(--ink)">${esc(disp(S.name))}</span></div>`:'<span class="mu">Нет активных участников</span>'}</div></aside></div>`;
+ const hb=$('#hb');hb.onload=()=>{hb.hidden=false};const q=$('#q'),res=$('#res');
+ q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){res.style.display='none';return}
+  const a=[...ALL.filter(s=>s.t.toLowerCase().includes(v)).map(s=>`<a href="#/s/${s.id}">${esc(s.t)}<small>Раздел</small></a>`),...topics.filter(t=>t.title.toLowerCase().includes(v)||t.posts.some(p=>p.t.toLowerCase().includes(v))).slice(0,6).map(t=>`<a href="#/t/${t.id}">${esc(t.title)}<small>${esc(secOf(t.sec).t)}</small></a>`)];
+  res.innerHTML=a.join('')||'<a style="color:var(--mu)">Ничего не найдено</a>';res.style.display='block'};
+ q.onblur=()=>setTimeout(()=>res.style.display='none',150);
+ app.querySelectorAll('.gh').forEach(b=>b.onclick=()=>{const g=b.parentElement;g.classList.toggle('c');b.setAttribute('aria-expanded',!g.classList.contains('c'))});
+ countUp()
+}
+function countUp(){document.querySelectorAll('[data-n]').forEach(e=>{const n=+e.dataset.n;if(!n||matchMedia('(prefers-reduced-motion:reduce)').matches){e.textContent=n;return}const t0=performance.now(),f=t=>{const p=Math.min(1,(t-t0)/700);e.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+const empty=(i,t)=>`<div class="empty">${ic(i)}<div>${t}</div></div>`;
+function section(id){
+ const s=secOf(id);if(!s)return nf();const ts=[...cnt(id)].sort((a,b)=>(b.pinned-a.pinned)||(b.ts-a.ts));
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>${s.t}</span></div><div class="ph">${tile(s)}<div><h1>${s.t}</h1><p>${s.d}</p></div>${canPost(s)?`<a class="btn pr" href="#/new/${id}">${ic('plus')}Создать тему</a>`:`<span class="mu">${s.restr?'Темы здесь создаёт администрация проекта':'Войдите, чтобы создать тему'}</span>`}</div>
+ <div class="card" style="--d:1">${ts.length?ts.map(t=>`<a class="trow" href="#/t/${t.id}">${av(t.author)}<span class="rt"><b>${t.pinned?`<span class="pin">${ic('pin')}</span>`:''}${esc(t.title)}</b><small>${esc(disp(t.author))}, ${fmt(t.posts[0].ts)}</small></span><span class="n"><b>${t.posts.length-1}</b><small>Ответы</small></span><span class="lt">${fmt(t.ts)}</span></a>`).join(''):empty('inbox','Здесь пока нет тем. Станьте первым.')}</div>`}
+function topic(id){
+ const t=topics.find(x=>x.id==id);if(!t)return nf();const s=secOf(t.sec),dv=devOn(),me=S&&S.name;
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${s.id}">${s.t}</a>/<span>${esc(t.title)}</span></div><div class="ph"><div style="flex:1"><h1>${esc(t.title)}</h1></div>${dv?`<button class="btn sm" id="pin">${ic('pin')}${t.pinned?'Открепить':'Закрепить'}</button><button class="btn sm dg" id="del">${ic('trash')}Удалить тему</button>`:''}</div>
+ ${t.posts.map((p,i)=>`<article class="card post" style="--d:${Math.min(i,5)}"><div class="who"><a href="#/u/${p.a}">${av(p.a,'l')}</a><a href="#/u/${p.a}"><b>${esc(disp(p.a))}</b></a>${role(p.a)}</div><div class="pb"><div class="top"><span>${fmt(p.ts)}</span>${dv&&i?`<button class="btn sm dg" data-p="${p.id}" aria-label="Удалить сообщение">${ic('trash')}</button>`:''}</div>${esc(p.t).replace(/\n/g,'<br>')}</div></article>`).join('')}
+ ${me?`<form class="card box" id="rf"><label>Ваш ответ<textarea name="t" required maxlength="5000"></textarea></label><div><button class="btn pr">Отправить ответ</button></div></form>`:`<div class="card empty">Чтобы ответить, <a href="#" id="l2" style="color:var(--ac2);font-weight:600">войдите</a> на форум.</div>`}`;
+ if(me)$('#rf').onsubmit=async e=>{e.preventDefault();const body=new FormData(e.target).get('t').trim();if(!body)return;const r=await sb.from('posts').insert({topic_id:t.id,author_id:S.id,body});if(r.error)return toast(em(r.error),1);await refresh();topic(id);toast('Ответ опубликован')};else $('#l2').onclick=e=>{e.preventDefault();modal('login')};
+ if(dv){const fail=()=>toast('Недостаточно прав для этого действия.',1);
+  $('#pin').onclick=async()=>{const r=await sb.from('topics').update({pinned:!t.pinned}).eq('id',t.id).select('id');if(r.error||!r.data.length)return fail();await refresh();topic(id)};
+  $('#del').onclick=async()=>{if(!confirm('Удалить тему вместе со всеми ответами?'))return;const r=await sb.from('topics').delete().eq('id',t.id).select('id');if(r.error||!r.data.length)return fail();await refresh();location.hash='#/s/'+t.sec;toast('Тема удалена')};
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const r=await sb.from('posts').delete().eq('id',b.dataset.p).select('id');if(r.error||!r.data.length)return fail();await refresh();topic(id)})}
+}
+function newTopic(id){
+ const s=secOf(id);if(!s)return nf();if(!canPost(s)){location.hash='#/s/'+id;return}
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${id}">${s.t}</a>/<span>Новая тема</span></div><form class="card box" id="nf"><label>Заголовок<input name="h" minlength="3" maxlength="120" required></label><label>Текст<textarea name="t" maxlength="5000" required></textarea></label><div><button class="btn pr">Опубликовать</button></div></form>`;
+ $('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target);const r=await sb.rpc('create_topic',{p_sec:id,p_title:d.get('h').trim(),p_body:d.get('t').trim()});if(r.error)return toast(em(r.error),1);await refresh();location.hash='#/t/'+r.data;toast('Тема опубликована')}
+}
+function members(){
+ const ord={dev:0,admin:1,user:2},all=[...profiles].sort((a,b)=>ord[a.role]-ord[b.role]||(a.created_at<b.created_at?1:-1)),ps=n=>topics.reduce((a,t)=>a+t.posts.filter(p=>p.a===n).length,0);
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>Участники</span></div><div class="ph"><div><h1>Участники</h1><p>Все зарегистрированные игроки</p></div></div><div class="mg">${all.map((u,i)=>`<a class="card mc" href="#/u/${u.nick}" style="--d:${Math.min(i,8)}">${av(u.nick,'l')}<b>${esc(disp(u.nick))}</b>${role(u.nick)}<span class="mu">@${esc(u.nick)}</span><span class="mu">${ps(u.nick)} сообщ. · с ${new Date(u.created_at).toLocaleDateString('ru-RU')}</span></a>`).join('')||'<div class="card empty">Пока никого нет.</div>'}</div>`}
+function userPage(n){
+ const p=prof(n);if(!p.id)return nf();
+ const ps=topics.reduce((a,t)=>a+t.posts.filter(x=>x.a===n).length,0),tc=topics.filter(t=>t.author===n).length;
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/members">Участники</a>/<span>${esc(disp(n))}</span></div><div class="card box" style="--d:1;justify-items:center;text-align:center;max-width:580px;margin:0 auto">${av(n,'xl')}<h1 style="margin:0;font-size:26px">${esc(disp(n))}</h1><span class="mu">@${esc(n)}</span>${role(n)}${p.bio?`<p class="bio">${esc(p.bio)}</p>`:'<p class="mu" style="margin:0">Описание не добавлено</p>'}<div class="mu">${tc} тем · ${ps} сообщений · на форуме с ${new Date(p.created_at).toLocaleDateString('ru-RU')}</div><div class="bt">${S&&S.name===n?`<a class="btn" href="#/profile">${ic('user')}Редактировать профиль</a>`:''}${devOn()&&p.role!=='dev'?`<button class="btn" id="ra">${ic('shield')}${p.role==='admin'?'Снять роль администратора':'Назначить главным администратором'}</button>`:''}</div></div>`;
+ const b=$('#ra');if(b)b.onclick=async()=>{const r=await sb.rpc('set_role',{target:p.id,new_role:p.role==='admin'?'user':'admin'});if(r.error)return toast(em(r.error),1);await refresh();userPage(n);toast('Роль обновлена')}
+}
+function profile(){
+ if(!S||!S.name){location.hash='#/';modal('login');return}
+ const n=S.name,p=prof(n);
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>Мой профиль</span></div><div class="ph"><div><h1>Мой профиль</h1><p>${esc(S.email||'')}</p></div><a class="btn" href="#/u/${n}">Как видят другие</a></div>
+ <div class="pf"><div class="card ed" style="--d:1"><h3 style="margin:0;font-size:18px">Фото профиля</h3><canvas id="cv" width="256" height="256" aria-label="Предпросмотр фото"></canvas>
+ <div class="ctl"><label>Размер<input type="range" id="zm" min="1" max="3" step=".01" value="1"></label><label>Сдвиг по горизонтали<input type="range" id="ox" min="-128" max="128" value="0"></label><label>Сдвиг по вертикали<input type="range" id="oy" min="-128" max="128" value="0"></label></div>
+ <div class="bt"><button type="button" class="btn sm" id="rl">${ic('rl')}Повернуть влево</button><button type="button" class="btn sm" id="rr">${ic('rr')}Вправо</button></div>
+ <div class="bt"><label class="btn sm" style="cursor:pointer;color:var(--ink)">${ic('img')}Выбрать фото<input type="file" id="fi" accept="image/*" hidden></label><button type="button" class="btn pr sm" id="sp">Сохранить фото</button><button type="button" class="btn sm dg" id="dp">Удалить</button></div>
+ <span class="mu" style="font-size:13px;text-align:center">Двигайте фото мышью или пальцем прямо на превью</span></div>
+ <div class="fl"><form class="card box" id="f1" style="--d:2"><h3 style="margin:0;font-size:18px">Основное</h3><div class="two"><label>Отображаемое имя<input name="dn" maxlength="32" value="${esc(p.dn||'')}" placeholder="${esc(n)}"></label><label>Никнейм<input name="nick" pattern="[A-Za-z0-9_]{3,24}" value="${esc(n)}" required></label></div><label>Описание<textarea name="bio" maxlength="300" style="min-height:110px" placeholder="Расскажите о себе">${esc(p.bio||'')}</textarea></label><div><button class="btn pr">Сохранить</button></div></form>
+ <form class="card box" id="f2" style="--d:3"><h3 style="margin:0;font-size:18px">Смена пароля</h3><div class="two"><label>Новый пароль (от 12 символов)<input name="n1" type="password" minlength="12" autocomplete="new-password" required></label><label>Повторите пароль<input name="n2" type="password" minlength="12" autocomplete="new-password" required></label></div><div class="err" id="e2" role="alert"></div><div><button class="btn pr">Сменить пароль</button></div></form>
+ <div class="card box" id="mf" style="--d:4"><span class="mu">Загрузка…</span></div></div></div>`;
+ $('#f1').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),dn=d.dn.trim(),nick=d.nick.trim();
+  if(dn&&dn.length<2)return toast('Отображаемое имя — от 2 символов',1);
+  if(!/^[A-Za-z0-9_]{3,24}$/.test(nick))return toast('Никнейм: 3–24 символа, латиница, цифры, _',1);
+  const r=await sb.from('profiles').update({nick,dn:dn||null,bio:d.bio.trim()||null}).eq('id',S.id).select('id');
+  if(r.error)return toast(r.error.code==='23505'?'Этот никнейм занят':'Никнейм недопустим или занят',1);
+  if(!r.data.length)return toast('Не удалось сохранить',1);
+  await refresh();toast('Профиль сохранён');route()};
+ $('#f2').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),er=$('#e2');
+  if(d.n1!==d.n2)return er.textContent='Пароли не совпадают.';
+  if(d.n1.toLowerCase().includes(n.toLowerCase()))return er.textContent='Пароль не должен содержать никнейм.';
+  const {error}=await sb.auth.updateUser({password:d.n1});
+  if(error)return er.textContent='Не удалось сменить пароль. Выйдите, войдите снова и повторите.';
+  e.target.reset();er.textContent='';toast('Пароль изменён')};
+ const mf=$('#mf'),h3=`<h3 style="margin:0;font-size:18px;display:flex;gap:10px;align-items:center">${ic('shield')}Двухфакторная защита</h3>`;
+ (async()=>{const {data}=await sb.auth.mfa.listFactors(),fa=data&&data.totp&&data.totp[0];
+  if(fa){mf.innerHTML=`${h3}<p class="mu" style="margin:0">Включена. При входе нужен код из приложения-аутентификатора.</p><div><button class="btn sm dg" id="mo">Отключить</button></div>`;
+   $('#mo').onclick=async()=>{if(!confirm('Отключить двухфакторную защиту?'))return;const r=await sb.auth.mfa.unenroll({factorId:fa.id});if(r.error)return toast('Не удалось отключить. Войдите заново с кодом и повторите.',1);await loadSession();await refresh();route();toast('Защита отключена')}}
+  else{mf.innerHTML=`${h3}<p class="mu" style="margin:0">Даже если пароль украдут, без кода из приложения в аккаунт не войти. Для администрации она обязательна: без неё админские права не действуют.</p><div><button class="btn pr" id="me">Включить</button></div>`;
+   $('#me').onclick=async()=>{const r=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Roblazing '+Date.now()});if(r.error)return toast('Не удалось начать настройку',1);
+    const q=r.data.totp;mf.innerHTML=`${h3}<p class="mu" style="margin:0">Отсканируйте QR-код в приложении (Google Authenticator, Aegis, 1Password) и введите 6-значный код.</p><div class="ed"><div id="qr"></div><code style="font-size:12px;word-break:break-all;color:var(--mu)">${esc(q.secret)}</code></div><form id="mv" class="fl"><label>Код<input name="c" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn pr">Подтвердить</button></form>`;
+    const im=new Image();im.width=180;im.height=180;im.alt='QR-код';im.style.cssText='background:#fff;border-radius:12px;padding:8px';im.src=q.qr_code;$('#qr').append(im);
+    $('#mv').onsubmit=async e=>{e.preventDefault();const c=new FormData(e.target).get('c').trim(),ch=await sb.auth.mfa.challenge({factorId:r.data.id});if(ch.error)return toast('Ошибка проверки',1);const v=await sb.auth.mfa.verify({factorId:r.data.id,challengeId:ch.data.id,code:c});if(v.error)return toast('Неверный код',1);await loadSession();await refresh();route();toast('Двухфакторная защита включена')}}}})();
+ const cv=$('#cv'),cx=cv.getContext('2d'),zmI=$('#zm'),oxI=$('#ox'),oyI=$('#oy');let im=null,rot=0,ox=0,oy=0,zm=1;
+ const draw=()=>{cx.fillStyle='#0d1221';cx.fillRect(0,0,256,256);if(!im){cx.fillStyle='#3a4766';cx.font='800 96px Onest,sans-serif';cx.textAlign='center';cx.fillText(disp(n)[0].toUpperCase(),128,160);return}
+  const w=im.naturalWidth,h=im.naturalHeight,s=256/Math.min(w,h)*zm;cx.save();cx.translate(128+ox,128+oy);cx.rotate(rot*Math.PI/2);cx.scale(s,s);cx.drawImage(im,-w/2,-h/2);cx.restore()};
+ const sync=()=>{zmI.value=zm;oxI.value=ox;oyI.value=oy;draw()};
+ if(imgOk(p.av)){im=new Image();im.onload=draw;im.src=p.av}
+ draw();
+ zmI.oninput=()=>{zm=+zmI.value;draw()};oxI.oninput=()=>{ox=+oxI.value;draw()};oyI.oninput=()=>{oy=+oyI.value;draw()};
+ $('#rl').onclick=()=>{rot=(rot+3)%4;draw()};$('#rr').onclick=()=>{rot=(rot+1)%4;draw()};
+ let drag=false;const cl=v=>Math.max(-128,Math.min(128,v));
+ cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>{drag=false};
+ cv.onpointermove=e=>{if(!drag||!im)return;const k=256/cv.getBoundingClientRect().width;ox=cl(ox+e.movementX*k);oy=cl(oy+e.movementY*k);sync()};
+ $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Выберите файл изображения',1);if(f.size>1e7)return toast('Файл больше 10 МБ',1);
+  const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);im=i;rot=0;ox=0;oy=0;zm=1;sync()};i.onerror=()=>toast('Не удалось открыть изображение',1);i.src=u};
+ $('#sp').onclick=async()=>{if(!im)return toast('Сначала выберите фото',1);const o=document.createElement('canvas');o.width=o.height=160;o.getContext('2d').drawImage(cv,0,0,160,160);let u=o.toDataURL('image/jpeg',.82);if(u.length>28000)u=o.toDataURL('image/jpeg',.55);
+  const r=await sb.from('profiles').update({av:u}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось сохранить фото',1);await refresh();chrome();toast('Фото сохранено')};
+ $('#dp').onclick=async()=>{const r=await sb.from('profiles').update({av:null}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось удалить фото',1);im=null;rot=0;ox=0;oy=0;zm=1;sync();await refresh();chrome();toast('Фото удалено')};
+}
+function rules(){app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>Правила</span></div><div class="ph"><span class="tile" style="--c:#8b5cf6">${ic('book')}</span><div><h1>Правила форума</h1><p>Прочитайте перед тем, как писать</p></div></div><ol class="rl">${RULES.map((r,i)=>`<li class="card" style="--d:${i}"><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>`}
+function nf(){app.innerHTML=`<div class="card empty" style="margin-top:40px">${ic('warn')}<h2>Страница не найдена</h2><a class="btn pr" href="#/">На главную</a></div>`}
+const banner=()=>S&&S.name&&['dev','admin'].includes(S.role)&&S.aal!=='aal2'?`<div class="card box" style="margin-top:24px;border-color:#f59e0b"><b>Права администрации не действуют</b><span class="mu">Включите двухфакторную защиту в <a href="#/profile" style="color:var(--ac2)">профиле</a>, затем войдите заново с кодом.</span></div>`:'';
+function route(){const [,k,a]=location.hash.split('/');chrome();
+ if(loadErr){app.innerHTML=`<div class="card empty" style="margin-top:40px">${ic('warn')}<h2>Не удалось загрузить форум</h2><button class="btn pr" id="rt">Повторить</button></div>`;$('#rt').onclick=async()=>{await refresh();route()};return}
+ if(!k)home();else if(k==='s')section(a);else if(k==='t')topic(a);else if(k==='new')newTopic(a);else if(k==='members')members();else if(k==='rules')rules();else if(k==='profile')profile();else if(k==='u')userPage(a);else nf();
+ const b=banner();if(b)app.insertAdjacentHTML('afterbegin',b);window.scrollTo(0,0)}
+async function init(){
+ if(!sb){app.innerHTML=`<div class="card box" style="margin-top:40px"><h2 style="margin:0">Форум не настроен</h2><p class="mu" style="margin:0">Впишите адрес проекта и публичный ключ Supabase в начале app.js. Подробности в README.md.</p></div>`;return}
+ sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>modal('newpw'),0)});
+ await loadSession();await refresh();route();if(pend)modal('mfa');
+ addEventListener('hashchange',async()=>{if(Date.now()-lastLoad>15000)await refresh();route()})}
+init();
