@@ -54,6 +54,14 @@ function chrome(){
  $('#auth').innerHTML=S&&S.name?`<div class="me"><a class="chip" href="#/profile" aria-label="Мой профиль">${av(S.name)}<span>${esc(disp(S.name))}</span></a><button class="btn sm" id="out" aria-label="Выйти">${ic('out')}</button></div>`:`<div class="me"><button class="btn" id="li">${ic('login')}Войти</button><button class="btn pr" id="rg">Регистрация</button></div>`;
  if(S&&S.name)$('#out').onclick=async()=>{await sb.auth.signOut();S=null;route();toast('Вы вышли из аккаунта')};else{$('#li').onclick=()=>modal('login');$('#rg').onclick=()=>modal('reg')}}
 async function after(){await loadSession();if(pend){modal('mfa');return}await refresh();dlg.close();route();toast('Добро пожаловать'+(S&&S.name?', '+disp(S.name):''))}
+function regErr(e){const c=e.code||'',m=e.message||'';
+ if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||e.status===429||/rate limit|only request this after/i.test(m))return 'Слишком много писем за короткое время. Встроенная почта Supabase даёт всего несколько писем в час. Подождите или подключите свой SMTP.';
+ if(c==='weak_password'||/password/i.test(m))return 'Пароль слишком простой, короткий или есть в базе утёкших. Нужно 12+ символов.';
+ if(c==='email_exists'||c==='user_already_exists'||/already registered/i.test(m))return 'Эта почта уже зарегистрирована. Попробуйте войти.';
+ if(/database error/i.test(m))return 'Никнейм занят или недопустим.';
+ if(c==='email_address_invalid'||/invalid.*email|email.*invalid/i.test(m))return 'Почта не принимается. Проверьте адрес.';
+ if(c==='signup_disabled')return 'Регистрация отключена в настройках Supabase.';
+ return 'Не удалось зарегистрироваться ('+(c||e.status||'ошибка')+': '+m.slice(0,90)+')'}
 function modal(kind){
  const tabs=(kind==='login'||kind==='reg')?`<div class="tabs"><button type="button" data-k="login" class="${kind==='login'?'on':''}">Вход</button><button type="button" data-k="reg" class="${kind==='reg'?'on':''}">Регистрация</button></div>`:'';
  const F={login:['Вход на форум','Почта и пароль аккаунта','<label>Почта<input name="e" type="email" autocomplete="email" required></label><label>Пароль<input name="p" type="password" autocomplete="current-password" required></label>','Войти'],
@@ -71,7 +79,7 @@ function modal(kind){
    if(kind==='login'){const {error}=await sb.auth.signInWithPassword({email:d.e.trim(),password:d.p});if(error)return err('Неверная почта или пароль, либо почта не подтверждена.');await after()}
    else if(kind==='reg'){const u=d.u.trim();if(d.p.toLowerCase().includes(u.toLowerCase()))return err('Пароль не должен содержать никнейм.');
     const {data,error}=await sb.auth.signUp({email:d.e.trim(),password:d.p,options:{data:{nick:u},emailRedirectTo:BASE}});
-    if(error)return err(/password/i.test(error.message)?'Пароль слишком простой. Нужно 12+ символов.':'Никнейм занят или недопустим, либо почта уже используется.');
+    if(error)return err(regErr(error));
     if(data.session)await after();else{wait={e:d.e.trim(),p:d.p};sessionStorage.setItem('rb_wait',wait.e);dlg.close();history.pushState(null,'','#/verify');chrome();verifyPage();window.scrollTo(0,0)}}
    else if(kind==='mfa'){const {data:f}=await sb.auth.mfa.listFactors(),fa=f&&f.totp&&f.totp[0];if(!fa)return err('Двухфакторная защита не найдена.');
     const ch=await sb.auth.mfa.challenge({factorId:fa.id});if(ch.error)return err('Не удалось начать проверку.');
