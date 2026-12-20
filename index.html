@@ -122,6 +122,25 @@ a.mc{color:inherit}
 .env .i{width:42px;height:42px}
 .spin{width:18px;height:18px;border:2px solid var(--ln);border-top-color:var(--ac);border-radius:50%;animation:rot 1s linear infinite}
 @keyframes float{50%{transform:translateY(-9px)}}@keyframes rot{to{transform:rotate(1turn)}}
+.rich{line-height:1.75;color:#d9deea}.rich p{margin:0 0 14px;text-align:justify;text-indent:2.2em}
+.rich .rh{margin:4px 0 26px;text-align:center;text-transform:uppercase;font-size:19px;font-weight:800;letter-spacing:.01em;color:#fff}
+.rich .rh2{margin:18px 0 10px;font-size:17px;font-weight:700;color:#fff}.rich b{font-weight:700;color:#fff}
+.rich ul{margin:0 0 14px;padding-left:2.6em}.rich blockquote{margin:0 0 14px;padding:10px 16px;border-left:3px solid var(--ac);background:rgba(59,130,246,.07);border-radius:0 10px 10px 0}
+.rich hr{border:0;height:1px;background:var(--ln);margin:18px 0}
+.rb{display:inline-flex;gap:5px;align-items:center;padding:3px 12px;border-radius:5px;font-size:12px;font-weight:700;color:#fff;background:color-mix(in srgb,var(--rc) 62%,#0b0e18);border:1px solid color-mix(in srgb,var(--rc) 85%,#fff 15%)}
+.rb .i{width:13px;height:13px}
+.av.ring{box-shadow:0 0 0 3px #1b2236,0 0 0 6px var(--rc)}.av.l.ring{box-shadow:0 0 0 2px #1b2236,0 0 0 4px var(--rc)}
+.who{padding:30px 16px 24px}.wn b{color:var(--rc);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.02em}.wt{font-size:13px;color:#c4cde2;text-align:center}
+.who .av.xl{margin-bottom:8px}
+.ptop{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:13px;margin-bottom:18px}
+.pr{display:flex;gap:14px;align-items:center}.pr button{background:0;border:0;color:var(--mu);cursor:pointer;padding:2px;display:grid;transition:color .2s}.pr button:hover{color:var(--ac)}
+.rx{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.rxb{min-width:40px;height:36px;border-radius:10px;border:1px solid var(--ln);background:#1a2135;cursor:pointer;font-size:17px;transition:transform .15s,border-color .2s,background .2s}
+.rxb:hover{transform:translateY(-2px) scale(1.08);border-color:#37446a}.rxb.on{border-color:var(--ac);background:rgba(59,130,246,.2)}
+.rxs{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.045);font-size:13px;color:#c4cde2}
+.fld{display:grid;gap:7px}.lbl{font-size:13px;color:var(--mu);font-weight:600}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px}.tb button{min-width:36px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--ln);background:#1a2135;color:var(--ink);font-weight:700;cursor:pointer}.tb button:hover{border-color:#37446a}
+.pvw{padding:16px;border:1px dashed var(--ln);border-radius:12px;min-height:150px}
 dialog{background:linear-gradient(180deg,var(--p2),var(--p));color:var(--ink);border:1px solid var(--ln);border-radius:22px;padding:28px;width:min(430px,92vw);animation:rise .3s}
 dialog::backdrop{background:rgba(4,6,12,.75);backdrop-filter:blur(4px)}
 dialog h3{margin:0 0 6px;font-size:21px;font-weight:800}dialog form{display:grid;gap:14px;margin-top:18px}dialog p{margin:0;color:var(--mu)}
@@ -142,9 +161,9 @@ footer{border-top:1px solid var(--ln);margin-top:40px;padding:24px 0;color:var(-
 <nav id="nav"></nav><div id="auth"></div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap"><span>© Roblazing Online · v8</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
+<footer><div class="wrap"><span>© Roblazing Online · v9</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
