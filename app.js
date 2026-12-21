@@ -99,25 +99,15 @@ function modal(kind){
    else{const {error}=await sb.auth.updateUser({password:d.p});if(error)return err('Не удалось сменить пароль. Запросите новую ссылку.');dlg.close();await loadSession();await refresh();route();toast('Пароль изменён')}
   }finally{btn.disabled=false}}
 }
-function scene(){let s=7,x=0,b='';const r=()=>(s=s*16807%2147483647)/2147483647;
- while(x<1000){const w=24+r()*36|0,h=50+r()*120|0;b+=`<rect x="${x}" y="${250-h}" width="${w}" height="${h}" fill="${r()>.5?'#101936':'#0d1530'}"/>`;
-  for(let y=250-h+8;y<240;y+=14)for(let m=x+5;m<x+w-8;m+=11)if(r()>.76)b+=`<rect class="w" x="${m}" y="${y}" width="4" height="6" fill="#ffd27a" style="animation-delay:${(r()*5).toFixed(1)}s"/>`;x+=w+3}
- return `<svg class="sc" viewBox="0 0 1000 236" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1a3d"/><stop offset=".55" stop-color="#7a4a7e"/><stop offset="1" stop-color="#ff8a3c"/></linearGradient><radialGradient id="sg"><stop offset="0" stop-color="#fff2c4"/><stop offset=".35" stop-color="#ffb04a" stop-opacity=".8"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a45"/><stop offset="1" stop-color="#0b0e1c"/></linearGradient></defs>
- <rect width="1000" height="236" fill="url(#sk)"/><circle class="sun" cx="760" cy="190" r="110" fill="url(#sg)"/>${b}
- <path d="M300 168h700v6H300z" fill="#1a2140"/><path d="M360 174v30M520 174v30M680 174v30M840 174v30" stroke="#1a2140" stroke-width="5"/>
- <rect y="206" width="1000" height="40" fill="url(#gr)"/><ellipse cx="780" cy="214" rx="220" ry="7" fill="#ff9a50" opacity=".35"/>
- <g style="transform:translate(640px,76px) scale(.9);animation:sway 3s infinite ease-in-out"><ellipse cx="170" cy="142" rx="170" ry="10" fill="#000" opacity=".45"/>
- <path d="M14 110 28 84Q44 58 90 52H210Q248 56 266 80L304 90Q326 96 328 112V128H10z" fill="#e9eef8"/><path d="M62 84Q72 62 100 60H150V84zM158 60H206Q228 64 242 84H158z" fill="#17223f"/><path d="M10 104H328V112H10z" fill="#2f5fd0"/>
- <circle class="lr" cx="130" cy="46" r="16" fill="#ff2a2a" opacity=".5"/><circle class="lb" cx="190" cy="46" r="16" fill="#2a6bff" opacity=".5"/><rect class="lr" x="118" y="44" width="28" height="8" rx="3" fill="#ff3b3b"/><rect class="lb" x="176" y="44" width="28" height="8" rx="3" fill="#3b7bff"/>
- <path d="M318 96 340 100V108L322 106z" fill="#fff6c8"/><circle cx="68" cy="132" r="22" fill="#080b14"/><circle cx="68" cy="132" r="11" fill="#3a4466"/><circle cx="262" cy="132" r="22" fill="#080b14"/><circle cx="262" cy="132" r="11" fill="#3a4466"/></g></svg>`}
 const cnt=id=>topics.filter(t=>t.sec===id),pcnt=id=>cnt(id).reduce((a,t)=>a+t.posts.length,0);
+const heroHtml=()=>`<section class="card hero" style="--d:0"><div class="hc"><h1>Форум проекта</h1><p>Официальное сообщество Roblazing Online</p><div class="search">${ic('search')}<input id="q" placeholder="Поиск по форуму..." autocomplete="off" aria-label="Поиск по форуму"><div id="res"></div></div></div></section>`;
 function home(){
  const members=profiles.length,newest=[...profiles].sort((a,b)=>a.created_at<b.created_at?1:-1)[0],tp=topics.reduce((a,t)=>a+t.posts.length,0);let d=2;
- app.innerHTML=`<section class="card hero" style="--d:0">${scene()}<img class="bg" id="hb" src="city.jpg" alt="" hidden><div class="hc"><h1>Форум проекта</h1><p>Официальное сообщество Roblazing Online</p><div class="search">${ic('search')}<input id="q" placeholder="Поиск по форуму..." autocomplete="off" aria-label="Поиск по форуму"><div id="res"></div></div></div></section>
+ app.innerHTML=`${heroHtml()}
  <div class="grid"><div>${G.map(g=>`<section class="card grp" style="--d:${d++}"><button class="gh" aria-expanded="true"><span class="bar2"></span><h2>${g.t}</h2>${ic('down')}</button><div class="gb"><div>${g.s.map(s=>{const t=[...cnt(s.id)].sort((a,b)=>b.ts-a.ts)[0];return `<a class="row" href="#/s/${s.id}">${tile(s)}<span class="rt"><b>${s.t}</b><small>${s.d}</small></span><span class="n"><b data-n="${cnt(s.id).length}">0</b><small>Темы</small></span><span class="n"><b data-n="${pcnt(s.id)}">0</b><small>Сообщения</small></span><span class="lt">${t?`<b>${esc(t.title)}</b>${esc(disp(t.author))}`:'Нет тем'}</span></a>`}).join('')}</div></div></section>`).join('')}</div>
  <aside><div class="card" style="--d:3"><h3>${ic('chart')}Статистика форума</h3><div class="st">${ic('file')}Темы<b data-n="${topics.length}">0</b></div><div class="st">${ic('chat')}Сообщения<b data-n="${tp}">0</b></div><div class="st">${ic('users')}Участники<b data-n="${members}">0</b></div><div class="hr"></div><div class="st">${ic('user')}Новый участник<b>${esc(newest?disp(newest.nick):'—')}</b></div></div>
  <div class="card" style="--d:4"><h3><span class="dot"></span>Сейчас на форуме<span class="cnt">${profiles.filter(isOnline).length}</span></h3>${profiles.filter(isOnline).length?profiles.filter(isOnline).slice(0,8).map(u=>`<a class="st" href="#/u/${u.nick}" data-u="${u.nick}">${av(u.nick)}<span style="color:var(--ink)">${esc(disp(u.nick))}</span></a>`).join(''):'<span class="mu">Нет активных участников</span>'}</div></aside></div>`;
- const hb=$('#hb');hb.onload=()=>{hb.hidden=false};const q=$('#q'),res=$('#res');
+ const q=$('#q'),res=$('#res');
  q.oninput=()=>{const v=q.value.trim().toLowerCase();if(!v){res.style.display='none';return}
   const a=[...ALL.filter(s=>s.t.toLowerCase().includes(v)).map(s=>`<a href="#/s/${s.id}">${esc(s.t)}<small>Раздел</small></a>`),...topics.filter(t=>t.title.toLowerCase().includes(v)||t.posts.some(p=>p.t.toLowerCase().includes(v))).slice(0,6).map(t=>`<a href="#/t/${t.id}">${esc(t.title)}<small>${esc(secOf(t.sec).t)}</small></a>`)];
   res.innerHTML=a.join('')||'<a style="color:var(--mu)">Ничего не найдено</a>';res.style.display='block'};
@@ -385,6 +375,7 @@ function route(keep){const [,k,a,b]=location.hash.split('/');if(!keep)hidePop();
 async function init(){
  if(!sb){app.innerHTML=`<div class="card box" style="margin-top:40px"><h2 style="margin:0">Форум не настроен</h2><p class="mu" style="margin:0">Впишите адрес проекта и публичный ключ Supabase в начале app.js. Подробности в README.md.</p></div>`;return}
  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>modal('newpw'),0)});
+ if(!location.hash||location.hash==='#/')app.innerHTML=heroHtml().replace(' id="q"','').replace('<input','<input disabled');
  await loadSession();await refresh();
  if(/[?&]code=|error_code=|[#&]error=/.test(LAND)&&!/index\.html$/.test(LOCP))history.replaceState(null,'',LOCP+(/error/.test(LAND)?'#/linkbad':'#/confirmed'));
  route();if(pend)modal('mfa');touch();setInterval(touch,120000);
