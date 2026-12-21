@@ -47,12 +47,15 @@ async function loadSession(){
  S={id:session.user.id,email:session.user.email,aal:a?a.currentLevel:'aal1',role:'user',name:''}}
 const PC='id,nick,dn,bio,av,role,created_at';
 async function profQ(){let r=await sb.from('profiles').select(PC+',last_seen');if(r.error)r=await sb.from('profiles').select(PC);return r}
-async function refresh(){
+let rseq=0,rlast=Promise.resolve();
+function refresh(){const my=++rseq,p=doRefresh(my);rlast=p;return p.then(()=>my===rseq?undefined:rlast)}
+async function doRefresh(my){
  const [a,b]=await Promise.all([profQ(),
   sb.from('topics').select('id,sec,title,pinned,created_at,updated_at,author:profiles!author_id(nick),posts(id,body,created_at,author:profiles!author_id(nick))').order('updated_at',{ascending:false}).limit(300)]);
+ if(my!==rseq)return;
  if(a.error||b.error){loadErr=true;return}
  loadErr=false;lastLoad=Date.now();profiles=a.data;
- topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?t.author.nick:'?',ts:+new Date(t.updated_at),pinned:t.pinned,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?p.author.nick:'?',t:p.body,ts:+new Date(p.created_at)}))}));
+ topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?t.author.nick:'[удалён]',ts:+new Date(t.updated_at),pinned:t.pinned,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?p.author.nick:'[удалён]',t:p.body,ts:+new Date(p.created_at)}))}));
  await loadReacts();await loadExtra();
  if(S){const m=profiles.find(p=>p.id===S.id);S.name=m?m.nick:'';S.role=m?m.role:'user'}}
 function chrome(){
@@ -227,7 +230,11 @@ function topic(id){
 function newTopic(id){
  const s=secOf(id);if(!s)return nf();if(!canPost(s)){location.hash='#/s/'+id;return}
  app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${id}">${s.t}</a>/<span>Новая тема</span></div><form class="card box" id="nf"><label>Заголовок<input name="h" minlength="3" maxlength="120" required></label><div class="fld"><span class="lbl">Текст</span>${editor('t','new-'+id,'Текст темы…')}</div><div><button class="btn pr">Опубликовать</button></div></form>`;
- wireEditor($('#nf'));$('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target);const r=await sb.rpc('create_topic',{p_sec:id,p_title:d.get('h').trim(),p_body:d.get('t').trim()});if(r.error)return toast(em(r.error),1);await refresh();location.hash='#/t/'+r.data;toast('Тема опубликована')}
+ wireEditor($('#nf'));$('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target);const r=await sb.rpc('create_topic',{p_sec:id,p_title:d.get('h').trim(),p_body:d.get('t').trim()});if(r.error)return toast(em(r.error),1);
+  const tid=r.data,title=d.get('h').trim(),body=d.get('t').trim();await refresh();
+  if(!topics.some(x=>x.id==tid)){await new Promise(z=>setTimeout(z,700));await refresh()}
+  if(!topics.some(x=>x.id==tid)){const n=Date.now();topics.unshift({id:tid,sec:id,title,author:S.name,ts:n,pinned:false,posts:[{id:0,a:S.name,t:body,ts:n}]})}
+  location.hash='#/t/'+tid;toast('Тема опубликована')}
 }
 const shown=new Set();
 const isOnline=p=>!!(p&&p.last_seen&&Date.now()-new Date(p.last_seen)<5*60000);
@@ -381,5 +388,5 @@ async function init(){
  await loadSession();await refresh();
  if(/[?&]code=|error_code=|[#&]error=/.test(LAND)&&!/index\.html$/.test(LOCP))history.replaceState(null,'',LOCP+(/error/.test(LAND)?'#/linkbad':'#/confirmed'));
  route();if(pend)modal('mfa');touch();setInterval(touch,120000);
- addEventListener('hashchange',async()=>{if(Date.now()-lastLoad>15000)await refresh();route()})}
+ addEventListener('hashchange',async()=>{if(Date.now()-lastLoad>5000)await refresh();route()})}
 init();
