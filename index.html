@@ -191,6 +191,13 @@ a.mc{color:inherit}
 .nf .big{font-size:104px;font-weight:800;line-height:1;background:linear-gradient(135deg,#7db4ff,#3b82f6 60%,#1d4ed8);-webkit-background-clip:text;background-clip:text;color:transparent;animation:float 3s ease-in-out infinite}
 .nf h2{margin:0;font-size:26px}.nf p{margin:0 0 14px;color:var(--mu);max-width:420px}
 .empty h2{color:var(--ink)}
+.ce{min-height:130px;padding:14px 16px;outline:0;overflow-wrap:anywhere;border-radius:0 0 10px 10px;background:#12182a;cursor:text}
+.ce:empty::before{content:attr(data-ph);color:var(--mu);pointer-events:none}.ce:focus{box-shadow:inset 0 0 0 2px rgba(59,130,246,.28)}
+.ce h2{margin:4px 0 22px;text-align:center;text-transform:uppercase;font-size:19px;font-weight:800;color:#fff}.ce h3{margin:18px 0 10px;font-size:17px;font-weight:700;color:#fff}
+.ce img{max-width:100%;border-radius:10px;display:block}.ce td,.ce th{min-width:90px}
+.tbb.on{background:#34417a;color:#fff}
+.tip{position:fixed;z-index:80;max-width:270px;padding:10px 13px;border-radius:10px;background:#0b0f1d;border:1px solid #333d5c;box-shadow:0 12px 30px rgba(0,0,0,.55);font-size:13px;line-height:1.45;color:#cfd6e8;pointer-events:none;animation:rise .2s}
+.tip b{display:block;color:#fff;margin-bottom:2px;font-size:14px}.tip[hidden]{display:none}
 dialog{background:linear-gradient(180deg,var(--p2),var(--p));color:var(--ink);border:1px solid var(--ln);border-radius:22px;padding:28px;width:min(430px,92vw);animation:rise .3s}
 dialog::backdrop{background:rgba(4,6,12,.75);backdrop-filter:blur(4px)}
 dialog h3{margin:0 0 6px;font-size:21px;font-weight:800}dialog form{display:grid;gap:14px;margin-top:18px}dialog p{margin:0;color:var(--mu)}
@@ -211,9 +218,9 @@ footer{border-top:1px solid var(--ln);margin-top:40px;padding:24px 0;color:var(-
 <nav id="nav"></nav><div id="auth"></div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap"><span>© Roblazing Online · v14</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
+<footer><div class="wrap"><span>© Roblazing Online · v15</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

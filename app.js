@@ -164,43 +164,120 @@ function rich(src){
  return out.join('')}
 const EM=['😀','😂','😍','😎','🤔','😢','😡','👍','👎','👏','🙏','🔥','❤️','💯','🎉','✅','❌','⚠️','⭐','🚓','🚑','🚒','🏠','💰','🔒','📌','📢','🕓','👀','🤝','🫡','💬'];
 const SZ=[12,14,16,18,22,28,32],CL=['#ffffff','#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#a855f7','#ec4899','#8a95ae','#000000'];
-const dd=(k,btn,items)=>`<span class="dd"><button type="button" class="tbb" data-dd="${k}" aria-haspopup="true">${btn}${ic('down','cv')}</button><div class="ddm" hidden>${items}</div></span>`;
+// ---- визуальный редактор: содержимое .ce превращается в нашу разметку (**, [size=], [color=] …) при отправке ----
+const BLK=new Set(['P','DIV','H1','H2','H3','H4','H5','H6','UL','OL','LI','BLOCKQUOTE','HR','PRE','TABLE','TBODY','THEAD','TR']);
+function toMarkup(root){
+ const hex=c=>{if(!c)return null;const m=String(c).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);if(m)return '#'+[m[1],m[2],m[3]].map(x=>(+x).toString(16).padStart(2,'0')).join('');return /^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null};
+ const W=(s,fn)=>s.split('\n').map(l=>l.trim()?fn(l):l).join('\n');
+ const mk=(m,s)=>W(s,l=>{const x=l.match(/^(\s*)([\s\S]*?)(\s*)$/);return x[1]+m+x[2]+m+x[3]});
+ const inl=nodes=>{let o='';for(const c of nodes){
+  if(c.nodeType===3){o+=c.nodeValue.replace(/[\u00a0\u200b]/g,' ');continue}
+  if(c.nodeType!==1)continue;const t=c.tagName,st=c.style||{};
+  if(t==='BR'){o+='\n';continue}
+  if(t==='IMG'){const u=c.getAttribute('src')||'';if(IMG_OK.test(u))o+=`[img]${u}[/img]`;continue}
+  let s=inl(c.childNodes);
+  if(t==='CODE'){o+=s.trim()?'`'+s.replace(/`/g,"'").replace(/\n/g,' ')+'`':s;continue}
+  if(t==='A'){const h=c.getAttribute('href')||'';o+=/^https?:\/\/[^\s\]]+$/i.test(h)&&s.trim()?W(s,l=>`[url=${h}]${l}[/url]`):s;continue}
+  const fs=parseInt(st.fontSize)||0;if(fs>=12&&fs<=36&&/px$/.test(st.fontSize))s=W(s,l=>`[size=${fs}]${l}[/size]`);
+  const col=hex(st.color||(c.getAttribute&&c.getAttribute('color')));if(col&&col!=='#d9deea')s=W(s,l=>`[color=${col}]${l}[/color]`);
+  const fw=st.fontWeight;if(t==='B'||t==='STRONG'||fw==='bold'||+fw>=600)s=mk('**',s);
+  if(t==='I'||t==='EM'||st.fontStyle==='italic')s=mk('*',s);
+  const td=st.textDecorationLine||st.textDecoration||'';if(t==='U'||/underline/.test(td))s=mk('++',s);
+  if(t==='S'||t==='STRIKE'||t==='DEL'||/line-through/.test(td))s=mk('~~',s);
+  o+=s}return o};
+ const out=[];
+ const lineAl=(el,l)=>{const cl=[...(el.classList||[])].map(x=>x.replace(/^al-/,'')),a=(el.style&&el.style.textAlign)||(el.getAttribute&&el.getAttribute('align'))||cl.find(x=>x==='center'||x==='right'||x==='left')||'';return a==='center'||a==='right'||a==='left'?`[${a}]${l}[/${a}]`:l};
+ const blocks=(parent,pre)=>{let buf=[];
+  const flush=()=>{if(!buf.length)return;const s=inl(buf);buf=[];s.split('\n').forEach(l=>{if(l.trim())out.push(pre+l.trim())})};
+  for(const c of parent.childNodes){if(c.nodeType===1&&BLK.has(c.tagName)){flush();blockEl(c,pre)}else buf.push(c)}
+  flush()};
+ const blockEl=(el,pre)=>{const t=el.tagName;
+  if(t==='HR'){out.push(pre+'---');return}
+  if(t==='UL'||t==='OL'){let n=0;for(const li of el.children){if(li.tagName!=='LI')continue;
+    const own=[...li.childNodes].filter(x=>!(x.nodeType===1&&(x.tagName==='UL'||x.tagName==='OL'))),s=inl(own).replace(/\n+/g,' ').trim();n++;
+    if(s)out.push(pre+(t==='UL'?'- ':n+'. ')+s);[...li.children].filter(x=>x.tagName==='UL'||x.tagName==='OL').forEach(x=>blockEl(x,pre))}return}
+  if(t==='PRE'){out.push(pre+'```');el.textContent.replace(/\n$/,'').split('\n').forEach(l=>out.push(l));out.push(pre+'```');return}
+  if(t==='TABLE'){[...el.rows].forEach((r,i)=>{const cells=[...r.cells].map(c=>inl(c.childNodes).replace(/\n+/g,' ').replace(/\|/g,'¦').trim()||' ');out.push(pre+'| '+cells.join(' | ')+' |');if(i===0&&[...r.cells].some(c=>c.tagName==='TH'))out.push(pre+'|'+cells.map(()=>'---').join('|')+'|')});return}
+  if(/^H[1-6]$/.test(t)){const s=inl(el.childNodes).replace(/\n+/g,' ').trim();if(s)out.push(pre+(t==='H1'||t==='H2'?'# ':'## ')+s);return}
+  if(t==='BLOCKQUOTE'){blocks(el,'> ');return}
+  if([...el.childNodes].some(c=>c.nodeType===1&&BLK.has(c.tagName))){blocks(el,pre);return}
+  inl(el.childNodes).split('\n').forEach(l=>{if(l.trim())out.push(pre+lineAl(el,l.trim()))})};
+ blocks(root,'');return out.join('\n')}
+const dd=(k,btn,items,t,d)=>`<span class="dd"><button type="button" class="tbb" data-dd="${k}" data-tip="${t}|${d}" aria-label="${t}" aria-haspopup="true">${btn}${ic('down','cv')}</button><div class="ddm" hidden>${items}</div></span>`;
 function editor(name,scope,ph,max){
- const B=(a,i,t)=>`<button type="button" class="tbb" data-a="${a}" title="${t}" aria-label="${t}">${i}</button>`;
+ const B=(a,i,t,d,v)=>`<button type="button" class="tbb" data-a="${a}"${v?` data-v="${v}"`:''} data-tip="${t}|${d}" aria-label="${t}">${i}</button>`;
  const L=(a,arr)=>arr.map(([v,t])=>`<button type="button" data-a="${a}" data-v="${v}">${t}</button>`).join('');
- return `<div class="ed2" data-scope="${scope}"><div class="etb">${B('clear',ic('eraser'),'Убрать форматирование')}${B('b','<b>B</b>','Жирный (Ctrl+B)')}${B('i','<i style="font-family:serif;font-size:16px">I</i>','Курсив (Ctrl+I)')}${dd('size',ic('type'),L('size',SZ.map(s=>[s,s+' px'])))}${dd('color',ic('palette'),`<div class="cg">${CL.map(c=>`<button type="button" data-a="color" data-v="${c}" style="background:${c}" aria-label="Цвет ${c}"></button>`).join('')}</div>`)}${dd('m1',ic('dots'),L('u',[['','Подчёркнутый']]).replace('data-a="u"','data-a="u"')+L('s',[['','Зачёркнутый']]))}<span class="sep"></span>${dd('al',ic('alignl'),L('align',[['left','По левому краю'],['center','По центру'],['right','По правому краю'],['justify','По ширине']]))}${dd('para',ic('pilcrow'),L('para',[['h1','Заголовок'],['h2','Подзаголовок'],['ul','Список'],['ol','Нумерованный список'],['q','Цитата'],['hr','Разделитель'],['pre','Блок кода']]))}<span class="sep"></span>${B('link',ic('link'),'Ссылка')}${B('img',ic('img'),'Изображение')}${dd('emo',ic('smile'),`<div class="eg">${EM.map(e=>`<button type="button" data-a="emo" data-v="${e}">${e}</button>`).join('')}</div>`)}${B('para',ic('quote'),'Цитата').replace('data-a="para"','data-a="para" data-v="q"')}${B('table',ic('table'),'Таблица')}<span class="sep"></span>${B('undo',ic('undo'),'Отменить')}${B('redo',ic('redo'),'Вернуть')}${B('code',ic('code'),'Код')}${dd('draft',ic('save'),L('dr',[['save','Сохранить черновик'],['load','Вставить черновик'],['del','Удалить черновик']]))}<button type="button" class="tbb pv" data-pv>${ic('pview')}<span>Предварительный просмотр</span></button></div><textarea name="${name}" required maxlength="${max||5000}" placeholder="${ph||'Напишите ответ…'}"></textarea><div class="pvw rich" hidden></div></div>`}
+ return `<div class="ed2" data-scope="${scope}" data-max="${max||5000}"><div class="etb">`
+ +B('clear',ic('eraser'),'Убрать форматирование','Сбрасывает жирный, курсив, цвет, размер и заголовок у выделенного текста')
+ +B('b','<b>B</b>','Жирный','Делает выделенный текст жирным. Горячая клавиша Ctrl+B')
+ +B('i','<i style="font-family:serif;font-size:16px">I</i>','Курсив','Наклоняет выделенный текст. Горячая клавиша Ctrl+I')
+ +dd('size',ic('type'),L('size',SZ.map(s=>[s,s+' px'])),'Размер текста','Меняет размер букв у выделенного текста')
+ +dd('color',ic('palette'),`<div class="cg">${CL.map(c=>`<button type="button" data-a="color" data-v="${c}" style="background:${c}" aria-label="Цвет ${c}"></button>`).join('')}</div>`,'Цвет текста','Красит выделенный текст в выбранный цвет')
+ +dd('m1',ic('dots'),L('u',[['','Подчёркнутый']])+L('s',[['','Зачёркнутый']]),'Ещё','Подчёркивание и зачёркивание выделенного текста')
+ +'<span class="sep"></span>'
+ +dd('al',ic('alignl'),L('align',[['left','По левому краю'],['center','По центру'],['right','По правому краю'],['justify','По ширине']]),'Выравнивание','Расположение абзаца: слева, по центру, справа или по ширине')
+ +dd('para',ic('pilcrow'),L('para',[['h1','Заголовок'],['h2','Подзаголовок'],['ul','Список'],['ol','Нумерованный список'],['q','Цитата'],['hr','Разделитель'],['pre','Блок кода']]),'Абзац','Делает из строки заголовок, список, цитату, разделитель или блок кода')
+ +'<span class="sep"></span>'
+ +B('link',ic('link'),'Ссылка','Превращает выделенный текст в ссылку на сайт')
+ +B('img',ic('img'),'Изображение','Вставляет картинку по ссылке (imgur.com, ibb.co, postimg.cc, Discord)')
+ +dd('emo',ic('smile'),`<div class="eg">${EM.map(e=>`<button type="button" data-a="emo" data-v="${e}">${e}</button>`).join('')}</div>`,'Смайлики','Вставляет эмодзи в текст')
+ +B('para',ic('quote'),'Цитата','Оформляет абзац как цитату (повторное нажатие снимает)','q')
+ +B('table',ic('table'),'Таблица','Вставляет таблицу 2×2, ячейки можно редактировать')
+ +'<span class="sep"></span>'
+ +B('undo',ic('undo'),'Отменить','Отменяет последнее действие. Горячая клавиша Ctrl+Z')
+ +B('redo',ic('redo'),'Вернуть','Возвращает отменённое действие. Горячая клавиша Ctrl+Y')
+ +B('code',ic('code'),'Код','Оформляет выделенный текст как код')
+ +dd('draft',ic('save'),L('dr',[['save','Сохранить черновик'],['load','Вставить черновик'],['del','Удалить черновик']]),'Черновик','Сохраняет текст на этом устройстве, чтобы вернуться к нему позже')
+ +`<button type="button" class="tbb pv" data-pv data-tip="Предварительный просмотр|Показывает, как сообщение будет выглядеть после публикации">${ic('pview')}<span>Предварительный просмотр</span></button></div>`
+ +`<div class="ce rich" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${ph||'Текст'}" data-ph="${ph||'Напишите ответ…'}"></div><textarea name="${name}" hidden></textarea><div class="pvw rich" hidden></div></div>`}
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.ddm').forEach(x=>x.hidden=true)});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||!s.rangeCount)return;const n=s.anchorNode,el=n&&(n.nodeType===1?n:n.parentElement),ce=el&&el.closest&&el.closest('.ce');if(!ce)return;const ed=ce.closest('.ed2');
+ [['b','bold'],['i','italic']].forEach(([a,c])=>{const b=ed.querySelector(`[data-a="${a}"]`);if(b)b.classList.toggle('on',document.queryCommandState(c))})});
+// подсказка с названием и описанием кнопки: появляется, если держать курсор на кнопке 5 секунд (или сразу при фокусе с клавиатуры)
+const TIP_MS=5000,tipEl=document.createElement('div');tipEl.className='tip';tipEl.hidden=true;tipEl.setAttribute('role','tooltip');document.body.append(tipEl);
+let tipT=0;
+const hideTip=()=>{clearTimeout(tipT);tipEl.hidden=true};
+const showTip=el=>{const [t,d]=el.dataset.tip.split('|');tipEl.innerHTML=`<b>${esc(t)}</b>${esc(d||'')}`;tipEl.hidden=false;const r=el.getBoundingClientRect();tipEl.style.left=Math.max(8,Math.min(r.left,innerWidth-tipEl.offsetWidth-8))+'px';tipEl.style.top=(r.bottom+8)+'px'};
+document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');hideTip();if(b)tipT=setTimeout(()=>showTip(b),TIP_MS)});
+document.addEventListener('mouseout',e=>{const r=e.relatedTarget;if(!r||!r.closest||!r.closest('[data-tip]'))hideTip()});
+document.addEventListener('mousedown',hideTip);document.addEventListener('scroll',hideTip,true);
+document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');hideTip();if(b&&e.target.matches(':focus-visible'))showTip(b)});
 function wireEditor(f){
- const ed=f.querySelector('.ed2'),ta=ed.querySelector('textarea'),pv=ed.querySelector('.pvw'),key='rb_draft_'+ed.dataset.scope;
- const rp=(s,e,text,a,b)=>{ta.focus();ta.setSelectionRange(s,e);if(!document.execCommand('insertText',false,text))ta.setRangeText(text,s,e,'end');ta.setSelectionRange(s+a,s+b)};
- const wrap=(pre,post)=>{const s=ta.selectionStart,e=ta.selectionEnd,mid=ta.value.slice(s,e)||'текст';rp(s,e,pre+mid+post,pre.length,pre.length+mid.length)};
- const lines=fn=>{const v=ta.value,s=ta.selectionStart,e=ta.selectionEnd,ls=v.lastIndexOf('\n',s-1)+1;let le=v.indexOf('\n',e);if(le<0)le=v.length;const nb=v.slice(ls,le).split('\n').map(fn).join('\n');rp(ls,le,nb,0,nb.length)};
- const bare=l=>l.replace(/^(#{1,2}\s+|-\s+|>\s?|\d+\.\s+)/,'');
- const al=l=>l.replace(/^\[(center|right|left)\](.*)\[\/\1\]$/,'$2');
+ const ed=f.querySelector('.ed2'),ce=ed.querySelector('.ce'),ta=ed.querySelector('textarea'),pv=ed.querySelector('.pvw'),key='rb_draft_'+ed.dataset.scope,max=+ed.dataset.max;
+ const sync=()=>{if(!ce.textContent.trim()&&!ce.querySelector('img,table,hr'))ce.innerHTML='';ta.value=toMarkup(ce)};
+ const cmd=(c,v)=>{ce.focus();document.execCommand(c,false,v)},css=on=>document.execCommand('styleWithCSS',false,on);
+ let saved=null;const keep=()=>{const s=getSelection();saved=s.rangeCount?s.getRangeAt(0).cloneRange():null},back=()=>{ce.focus();if(saved){const s=getSelection();s.removeAllRanges();s.addRange(saved)}};
  const LS={get:()=>{try{return localStorage.getItem(key)}catch(x){return null}},set:v=>{try{localStorage.setItem(key,v);return true}catch(x){return false}},del:()=>{try{localStorage.removeItem(key)}catch(x){}}};
- const ins=text=>{const s=ta.selectionStart,e=ta.selectionEnd;rp(s,e,text,text.length,text.length)};
- const act=(a,v)=>{
-  if(a==='b')wrap('**','**');else if(a==='i')wrap('*','*');else if(a==='u')wrap('++','++');else if(a==='s')wrap('~~','~~');
-  else if(a==='size')wrap(`[size=${v}]`,'[/size]');else if(a==='color')wrap(`[color=${v}]`,'[/color]');
-  else if(a==='clear'){const s=ta.selectionStart,e=ta.selectionEnd;const cl=x=>x.replace(/\[\/?(size|color|center|right|left|url|img)[^\]]*\]/g,'').replace(/(\*\*|\+\+|~~|`)/g,'').replace(/\*(.+?)\*/g,'$1').split('\n').map(bare).join('\n');
-   if(s!==e){const r=cl(ta.value.slice(s,e));rp(s,e,r,0,r.length)}else lines(x=>cl(x))}
-  else if(a==='align')lines(l=>v==='justify'?al(l):`[${v}]${al(l)}[/${v}]`);
+ const act=(a,v)=>{ce.focus();
+  if(a==='b'){css(false);cmd('bold')}else if(a==='i'){css(false);cmd('italic')}else if(a==='u'){css(false);cmd('underline')}else if(a==='s'){css(false);cmd('strikeThrough')}
+  else if(a==='size'){css(false);cmd('fontSize','7');const sp=[];ce.querySelectorAll('font[size="7"]').forEach(x=>{const n=document.createElement('span');n.style.fontSize=v+'px';while(x.firstChild)n.appendChild(x.firstChild);x.replaceWith(n);n.querySelectorAll('span').forEach(q=>{q.style.fontSize=''});sp.push(n)});
+   if(sp.length){const r=document.createRange();r.setStartBefore(sp[0]);r.setEndAfter(sp[sp.length-1]);const s=getSelection();s.removeAllRanges();s.addRange(r)}}
+  else if(a==='color'){css(true);cmd('foreColor',v);css(false)}
+  else if(a==='clear'){css(false);cmd('removeFormat');cmd('unlink');cmd('formatBlock','<p>')}
+  else if(a==='align')cmd({left:'justifyLeft',center:'justifyCenter',right:'justifyRight',justify:'justifyFull'}[v]);
   else if(a==='para'){
-   if(v==='h1')lines(l=>'# '+bare(l));else if(v==='h2')lines(l=>'## '+bare(l));else if(v==='ul')lines(l=>'- '+bare(l));
-   else if(v==='ol'){let n=0;lines(l=>(++n)+'. '+bare(l))}else if(v==='q')lines(l=>'> '+bare(l));else if(v==='hr')ins('\n---\n');
-   else if(v==='pre'){const s=ta.selectionStart,e=ta.selectionEnd,mid=ta.value.slice(s,e)||'код';rp(s,e,'\n```\n'+mid+'\n```\n',5,5+mid.length)}}
-  else if(a==='link'){const u=(prompt('Адрес ссылки (https://…)')||'').trim();if(!u)return;if(!/^https?:\/\/[^\s\]]+$/i.test(u))return toast('Ссылка должна начинаться с https:// и не содержать пробелов',1);const s=ta.selectionStart,e=ta.selectionEnd,tx=ta.value.slice(s,e)||u;rp(s,e,`[url=${u}]${tx}[/url]`,0,0)}
-  else if(a==='img'){const u=(prompt('Адрес изображения (https://i.imgur.com/…)')||'').trim();if(!u)return;if(!IMG_OK.test(u))return toast('Разрешены изображения только с imgur.com, ibb.co, postimg.cc и Discord',1);ins(`\n[img]${u}[/img]\n`)}
-  else if(a==='emo')ins(v);
-  else if(a==='table')ins('\n| Заголовок | Заголовок |\n|---|---|\n| Текст | Текст |\n');
-  else if(a==='undo'){ta.focus();document.execCommand('undo')}else if(a==='redo'){ta.focus();document.execCommand('redo')}
-  else if(a==='code'){const s=ta.selectionStart,e=ta.selectionEnd,mid=ta.value.slice(s,e);if(mid.includes('\n'))rp(s,e,'```\n'+mid+'\n```',4,4+mid.length);else wrap('`','`')}
-  else if(a==='dr'){if(v==='save'){if(!ta.value.trim())return toast('Нечего сохранять',1);toast(LS.set(ta.value)?'Черновик сохранён на этом устройстве':'Не удалось сохранить черновик',!LS.get())}else if(v==='load'){const d=LS.get();if(!d)return toast('Черновика нет',1);ins(d);toast('Черновик вставлен')}else{LS.del();toast('Черновик удалён')}}};
+   if(v==='h1')cmd('formatBlock','<h2>');else if(v==='h2')cmd('formatBlock','<h3>');
+   else if(v==='ul')cmd('insertUnorderedList');else if(v==='ol')cmd('insertOrderedList');
+   else if(v==='q'){const n=getSelection().anchorNode,el=n&&(n.nodeType===1?n:n.parentElement);cmd('formatBlock',el&&el.closest('blockquote')?'<p>':'<blockquote>')}
+   else if(v==='hr')cmd('insertHorizontalRule');else if(v==='pre')cmd('formatBlock','<pre>')}
+  else if(a==='link'){keep();const u=(prompt('Адрес ссылки (https://…)')||'').trim();if(!u)return;if(!/^https?:\/\/[^\s\]]+$/i.test(u))return toast('Ссылка должна начинаться с https:// и не содержать пробелов',1);back();if(getSelection().isCollapsed)cmd('insertHTML',`<a href="${esc(u)}">${esc(u)}</a>`);else cmd('createLink',u)}
+  else if(a==='img'){keep();const u=(prompt('Адрес изображения (https://i.imgur.com/…)')||'').trim();if(!u)return;if(!IMG_OK.test(u))return toast('Разрешены изображения только с imgur.com, ibb.co, postimg.cc и Discord',1);back();cmd('insertImage',u)}
+  else if(a==='emo')cmd('insertText',v);
+  else if(a==='table')cmd('insertHTML','<table class="ptbl"><tr><th>Заголовок</th><th>Заголовок</th></tr><tr><td>Текст</td><td>Текст</td></tr></table><p><br></p>');
+  else if(a==='undo')cmd('undo');else if(a==='redo')cmd('redo');
+  else if(a==='code'){const t=String(getSelection());if(t.includes('\n'))cmd('formatBlock','<pre>');else cmd('insertHTML',`<code>${esc(t||'код')}</code>`)}
+  else if(a==='dr'){if(v==='save'){const m=toMarkup(ce);if(!m.trim())return toast('Нечего сохранять',1);const ok=LS.set(m);toast(ok?'Черновик сохранён на этом устройстве':'Не удалось сохранить черновик',!ok)}
+   else if(v==='load'){const d=LS.get();if(!d)return toast('Черновика нет',1);cmd('insertHTML',rich(d));toast('Черновик вставлен')}else{LS.del();toast('Черновик удалён')}}
+  sync()};
+ try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(x){}
+ ce.addEventListener('input',sync);
+ ce.addEventListener('paste',e=>{e.preventDefault();cmd('insertText',(e.clipboardData||window.clipboardData).getData('text/plain'));sync()});
+ ce.addEventListener('drop',e=>e.preventDefault());
  ed.querySelector('.etb').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
  ed.querySelectorAll('[data-dd]').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.nextElementSibling,open=m.hidden;document.querySelectorAll('.ddm').forEach(x=>x.hidden=true);m.hidden=!open});
  ed.querySelector('.etb').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;document.querySelectorAll('.ddm').forEach(x=>x.hidden=true);act(b.dataset.a,b.dataset.v)});
- ta.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey){const k=e.key.toLowerCase();if(k==='b'){e.preventDefault();act('b')}else if(k==='i'){e.preventDefault();act('i')}}});
- ed.querySelector('[data-pv]').onclick=e=>{const on=pv.hidden;pv.hidden=!on;ta.hidden=on;if(on)pv.innerHTML=ta.value.trim()?rich(ta.value):'<span class="mu">Пока пусто</span>';e.currentTarget.querySelector('span').textContent=on?'Редактировать':'Предварительный просмотр'}}
+ ed.querySelector('[data-pv]').onclick=e=>{sync();const on=pv.hidden;pv.hidden=!on;ce.hidden=on;if(on)pv.innerHTML=ta.value.trim()?rich(ta.value):'<span class="mu">Пока пусто</span>';e.currentTarget.querySelector('span').textContent=on?'Редактировать':'Предварительный просмотр'};
+ f.addEventListener('submit',e=>{sync();if(ta.value.length>max){e.preventDefault();e.stopImmediatePropagation();toast(`Слишком длинный текст: ${ta.value.length} из ${max} символов`,1)}},true)}
 function topic(id){
  const t=topics.find(x=>x.id==id);if(!t)return nf();const s=secOf(t.sec),dv=devOn(),me=S&&S.name;
  app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${s.id}">${s.t}</a>/<span>${esc(t.title)}</span></div><div class="ph"><div style="flex:1"><h1>${esc(t.title)}</h1></div>${dv?`<button class="btn sm" id="pin">${ic('pin')}${t.pinned?'Открепить':'Закрепить'}</button><button class="btn sm dg" id="del">${ic('trash')}Удалить тему</button>`:''}</div>
@@ -220,7 +297,7 @@ function topic(id){
 function newTopic(id){
  const s=secOf(id);if(!s)return nf();if(!canPost(s)){location.hash='#/s/'+id;return}
  app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${id}">${s.t}</a>/<span>Новая тема</span></div><form class="card box" id="nf"><label>Заголовок<input name="h" minlength="3" maxlength="120" required></label><div class="fld"><span class="lbl">Текст</span>${editor('t','new-'+id,'Текст темы…')}</div><div><button class="btn pr">Опубликовать</button></div></form>`;
- wireEditor($('#nf'));$('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target);const r=await sb.rpc('create_topic',{p_sec:id,p_title:d.get('h').trim(),p_body:d.get('t').trim()});if(r.error)return toast(em(r.error),1);
+ wireEditor($('#nf'));$('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target);if(!d.get('t').trim())return toast('Напишите текст темы',1);const r=await sb.rpc('create_topic',{p_sec:id,p_title:d.get('h').trim(),p_body:d.get('t').trim()});if(r.error)return toast(em(r.error),1);
   const tid=r.data,title=d.get('h').trim(),body=d.get('t').trim();await refresh();
   if(!topics.some(x=>x.id==tid)){await new Promise(z=>setTimeout(z,700));await refresh()}
   if(!topics.some(x=>x.id==tid)){const n=Date.now();topics.unshift({id:tid,sec:id,title,author:S.name,ts:n,pinned:false,posts:[{id:0,a:S.name,t:body,ts:n}]})}
@@ -291,7 +368,7 @@ function userPage(n,tab){
   tc.innerHTML=composer+(rows.length?rows.map(w=>{const a=au(w.author_id),cs=wall.filter(c=>c.parent_id===w.id&&!ign(c.author_id));
    return `<article class="card wp"><a href="#/u/${a}" data-u="${a}">${av(a)}</a><div class="wpb"><div class="wh"><a href="#/u/${a}"><b>${esc(disp(a))}</b></a><span class="mu">· ${fdate(w.created_at)}</span>${can(w)?`<button class="ico" data-wd="${w.id}" aria-label="Удалить">${ic('trash')}</button>`:''}</div><div class="rich">${rich(w.body)}</div><div class="wl">${like(w)}</div>${cs.map(c=>{const ca=au(c.author_id);return `<div class="wcm"><a href="#/u/${ca}" data-u="${ca}">${av(ca)}</a><div style="flex:1;min-width:0"><div class="wh"><b>${esc(disp(ca))}</b><span class="mu">· ${fdate(c.created_at)}</span>${can(c)?`<button class="ico" data-wd="${c.id}" aria-label="Удалить">${ic('trash')}</button>`:''}</div><div class="rich">${rich(c.body)}</div></div></div>`}).join('')}${S&&S.name?`<form class="cf" data-wc="${w.id}"><input name="t" placeholder="Напишите комментарий…" maxlength="1000" required></form>`:''}</div></article>`}).join(''):`<div class="card empty">${ic('inbox')}<div>На стене пока ничего нет.</div></div>`);
   const reload=async()=>{await loadExtra();userPage(n,'wall')};
-  const wf=$('#wf'),fk=$('#fk');if(fk)fk.onclick=()=>{$('#wb').innerHTML=editor('t','wall'+p.id,'Напишите что-нибудь…',1000)+'<div class="eact"><button class="btn pr sm">Отправить</button></div>';wireEditor(wf);wf.querySelector('textarea').focus()};
+  const wf=$('#wf'),fk=$('#fk');if(fk)fk.onclick=()=>{$('#wb').innerHTML=editor('t','wall'+p.id,'Напишите что-нибудь…',1000)+'<div class="eact"><button class="btn pr sm">Отправить</button></div>';wireEditor(wf);wf.querySelector('.ce').focus()};
   if(wf)wf.onsubmit=async e=>{e.preventDefault();const t=new FormData(e.target).get('t').trim();if(!t)return;const r=await sb.from('wall').insert({profile_id:p.id,author_id:S.id,body:t});if(r.error)return toast(socErr(r.error),1);await reload();toast('Опубликовано')};
   tc.querySelectorAll('[data-wc]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const t=new FormData(e.target).get('t').trim();if(!t)return;const r=await sb.from('wall').insert({profile_id:p.id,author_id:S.id,parent_id:+f.dataset.wc,body:t});if(r.error)return toast(socErr(r.error),1);await reload()});
   tc.querySelectorAll('[data-wl]').forEach(b=>b.onclick=async()=>{if(!S||!S.name)return toast('Войдите, чтобы поставить отметку',1);const id=+b.dataset.wl,has=wlikes.some(l=>l.wall_id===id&&l.user_id===S.id);const r=has?await sb.from('wall_likes').delete().eq('wall_id',id).eq('user_id',S.id):await sb.from('wall_likes').insert({wall_id:id,user_id:S.id});if(r.error)return toast(socErr(r.error),1);await reload()});
