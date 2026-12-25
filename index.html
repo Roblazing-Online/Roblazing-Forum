@@ -208,6 +208,11 @@ select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 4px rgba(59,130,2
 .mrow{display:flex;justify-content:space-between;gap:16px;padding:18px 24px;border-top:1px solid var(--ln);flex-wrap:wrap}.mrow:first-child{border-top:0}
 .mq{margin:8px 0;padding:10px 14px;border-left:3px solid var(--ln);color:#c4cde2;border-radius:0 10px 10px 0;background:rgba(255,255,255,.03)}
 dialog form select{margin-top:2px}
+.subs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sb{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid var(--ln);font-size:12px;font-weight:600;color:#cfd6e8;cursor:pointer;transition:color .2s,border-color .2s}
+.sb:hover{color:var(--ac);border-color:var(--ac)}.lk{width:13px;height:13px;color:#f43f5e;margin-left:6px;vertical-align:-2px}.sb .lk{margin:0}
+.gate{padding:26px 30px}.gate h3{margin:0 0 16px;font-size:19px}
+.gate form{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gate label{font-size:15px;color:var(--ink);font-weight:600}.gate input{max-width:380px;flex:1;min-width:220px}
 dialog{background:linear-gradient(180deg,var(--p2),var(--p));color:var(--ink);border:1px solid var(--ln);border-radius:22px;padding:28px;width:min(430px,92vw);animation:rise .3s}
 dialog::backdrop{background:rgba(4,6,12,.75);backdrop-filter:blur(4px)}
 dialog h3{margin:0 0 6px;font-size:21px;font-weight:800}dialog form{display:grid;gap:14px;margin-top:18px}dialog p{margin:0;color:var(--mu)}
@@ -228,9 +233,9 @@ footer{border-top:1px solid var(--ln);margin-top:40px;padding:24px 0;color:var(-
 <nav id="nav"></nav><div id="auth"></div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap"><span>© Roblazing Online · v17</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
+<footer><div class="wrap"><span>© Roblazing Online · v18</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
