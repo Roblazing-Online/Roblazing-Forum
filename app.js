@@ -158,9 +158,10 @@ function home(){
 function countUp(){document.querySelectorAll('[data-n]').forEach(e=>{const n=+e.dataset.n;if(!n||matchMedia('(prefers-reduced-motion:reduce)').matches){e.textContent=n;return}const t0=performance.now(),f=t=>{const p=Math.min(1,(t-t0)/700);e.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
 const empty=(i,t)=>`<div class="empty">${ic(i)}<div>${t}</div></div>`;
 function section(id){
- const s=secOf(id);if(!s)return nf();const ts=[...cnt(id)].sort((a,b)=>(b.pinned-a.pinned)||(b.ts-a.ts));
- app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>${s.t}</span></div><div class="ph">${tile(s)}<div><h1>${s.t}</h1><p>${s.d}</p>${s.priv?'<p class="mu" style="margin:6px 0 0;font-size:13px">🔒 Эти темы видят только автор и администрация.</p>':''}</div>${canPost(s)?`<a class="btn pr" href="#/new/${id}">${ic('plus')}Создать тему</a>`:`<span class="mu">${s.restr?'Темы здесь создаёт администрация проекта':S&&S.name?'Ваш аккаунт ограничен администрацией':'Войдите, чтобы создать тему'}</span>`}</div>
- <div class="card" style="--d:1">${ts.length?ts.map(t=>`<a class="trow" href="#/t/${t.id}">${av(t.author)}<span class="rt"><b>${t.pinned?`<span class="pin">${ic('pin')}</span>`:''}${pills(t)}${esc(t.title)}</b><small>${esc(disp(t.author))}, ${fmt(t.posts[0].ts)}</small></span><span class="n"><b>${t.posts.length-1}</b><small>Ответы</small></span><span class="lt">${fmt(t.ts)}</span></a>`).join(''):empty('inbox','Здесь пока нет тем. Станьте первым.')}</div>`}
+ const s=secOf(id);if(!s)return nf();const ts=[...cnt(id)].filter(t=>id!=='reports'||!staff()||repF==='all'||(t.status||'new')===repF).sort((a,b)=>(b.pinned-a.pinned)||(b.ts-a.ts));
+ const chips=id==='reports'&&staff()?`<div class="bt" style="justify-content:flex-start;margin-bottom:12px">${[['all','Все']].concat(Object.keys(ST).map(k=>[k,ST[k][0]])).map(([k,x])=>`<button type="button" class="btn sm${repF===k?' pr':''}" data-f="${k}">${x}</button>`).join('')}</div>`:'';
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>${s.t}</span></div><div class="ph">${tile(s)}<div><h1>${s.t}</h1><p>${s.d}</p>${s.priv?`<p class="mu" style="margin:6px 0 0;font-size:13px">🔒 ${staff()?'Вы видите все жалобы как администрация.':'Здесь только ваши жалобы: другие игроки их не видят.'}</p>`:''}</div>${canPost(s)?`<a class="btn pr" href="#/new/${id}">${ic('plus')}${id==='reports'?'Подать жалобу':'Создать тему'}</a>`:`<span class="mu">${s.restr?'Темы здесь создаёт администрация проекта':S&&S.name?'Ваш аккаунт ограничен администрацией':'Войдите, чтобы создать тему'}</span>`}</div>
+ ${chips}<div class="card" style="--d:1">${ts.length?ts.map(t=>`<a class="trow" href="#/t/${t.id}">${av(t.author)}<span class="rt"><b>${t.pinned?`<span class="pin">${ic('pin')}</span>`:''}${pills(t)}${esc(t.title)}</b><small>${esc(disp(t.author))}, ${fmt(t.posts[0].ts)}</small></span><span class="n"><b>${t.posts.length-1}</b><small>Ответы</small></span><span class="lt">${fmt(t.ts)}</span></a>`).join(''):empty('inbox',id==='reports'?(staff()?'Жалоб с таким статусом нет.':S&&S.name?'У вас пока нет жалоб. Нажмите «Подать жалобу», чтобы обратиться к администрации.':'Войдите, чтобы подать жалобу и видеть свои обращения.'):'Здесь пока нет тем. Станьте первым.')}</div>`}
 const M=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'],fdate=t=>{const d=new Date(t);return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()};
 const RX={like:'👍',fire:'🔥',cool:'😎',love:'❤️',laugh:'😂',wow:'😮'};
 async function loadReacts(){const r=await sb.from('reactions').select('post_id,user_id,kind');reacts=r.error?[]:r.data}
@@ -321,14 +322,15 @@ function wireEditor(f){
 function topic(id){
  const t=topics.find(x=>x.id==id);if(!t)return nf();
  const s=secOf(t.sec),md=mod(),dv=devOn(),lim=restricted(),me=!!(S&&S.name)&&!lim,mine=n=>!!S&&S.name===n;
- const menu=md?`<span class="dd"><button type="button" class="btn sm" data-dd="mt">${ic('gear')}Модерация${ic('down','cv')}</button><div class="ddm" hidden><button type="button" data-m="pin">${t.pinned?'Открепить тему':'Закрепить тему'}</button><button type="button" data-m="lock">${t.locked?'Открыть тему':'Закрыть тему'}</button><button type="button" data-m="label">Изменить статус темы…</button><button type="button" data-m="move">Переместить…</button><button type="button" data-m="del">Удалить тему</button></div></span>`:'';
+ const menu=md?`<span class="dd"><button type="button" class="btn sm" data-dd="mt">${ic('gear')}Модерация${ic('down','cv')}</button><div class="ddm" hidden><button type="button" data-m="pin">${t.pinned?'Открепить тему':'Закрепить тему'}</button><button type="button" data-m="lock">${t.locked?'Открыть тему':'Закрыть тему'}</button><button type="button" data-m="label">Изменить статус темы…</button><button type="button" data-m="move">Переместить…</button></div></span>`:'';
  const stBtn=dv&&t.sec==='reports'?`<button type="button" class="btn sm pr" data-m="status">${ic('shield')}Выдать статус…</button>`:'';
+ const delBtn=!lim&&(md||(mine(t.author)&&t.posts.length<=1))?`<button type="button" class="btn sm dg" data-m="del">${ic('trash')}Удалить тему</button>`:'';
  const post=(p,i)=>{
   if(S&&isIgnore(p.a)&&!shown.has(p.id))return `<article class="card post ign"><div class="pb" style="grid-column:1/-1">Сообщение скрыто: ${esc(disp(p.a))} в вашем игноре. <button class="btn sm" data-sh="${p.id}">Показать</button></div></article>`;
   const own=mine(p.a),canDel=i>0&&((own&&!lim)||md);
   return `<article class="card post" style="--d:${Math.min(i,5)}"><div class="who" style="--rc:${rc(p.a)}"><a href="#/u/${p.a}" data-u="${p.a}">${av(p.a,'xl ring')}</a><a class="wn" href="#/u/${p.a}"><b>${esc(disp(p.a))}</b></a><span class="wt">${rtitle(p.a)}</span>${role(p.a)}</div><div class="pb"><div class="ptop"><span title="${fmt(p.ts)}">${fdate(p.ts)}${p.ed?` · изменено ${ago(p.ed)}`:''}</span><span class="pr">${S&&S.name&&!own?`<button data-rp="${p.id}" aria-label="Пожаловаться на сообщение" title="Пожаловаться">${ic('flag')}</button>`:''}${own&&me?`<button data-ed="${p.id}" aria-label="Редактировать" title="Редактировать">${ic('pen')}</button>`:''}${canDel?`<button data-p="${p.id}" aria-label="Удалить сообщение" title="Удалить">${ic('trash')}</button>`:''}<button data-cp="1" aria-label="Скопировать ссылку на тему" title="Скопировать ссылку">${ic('bm')}</button><span>#${i+1}</span></span></div><div class="rich">${rich(p.t)}</div>${rxBar(p)}</div></article>`};
  const foot=t.locked&&!md?`<div class="card empty">${ic('lock')}<div>Тема закрыта. Отвечать нельзя.</div></div>`:me?`<form class="rform" id="rf"><div class="rav">${av(S.name,'xl')}</div><div class="rbody">${editor('t','t'+t.id,'Напишите ответ…')}<div class="ract"><button class="btn pr">${ic('reply')}Ответ</button></div></div></form>`:S&&S.name?`<div class="card empty">Ваш аккаунт ограничен администрацией: писать нельзя.</div>`:`<div class="card empty">Чтобы ответить, <a href="#" id="l2" style="color:var(--ac2);font-weight:600">войдите</a> на форум.</div>`;
- app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${s.id}">${s.t}</a>/<span>${esc(t.title)}</span></div><div class="ph"><div style="flex:1"><h1>${pills(t)}${esc(t.title)}</h1>${t.sec==='reports'?'<p class="mu" style="margin:6px 0 0;font-size:13px">🔒 Эту жалобу видят только автор и администрация.</p>':''}</div>${stBtn}${menu}</div>${t.posts.map(post).join('')}${foot}`;
+ app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<a href="#/s/${s.id}">${s.t}</a>/<span>${esc(t.title)}</span></div><div class="ph"><div style="flex:1"><h1>${pills(t)}${esc(t.title)}</h1>${t.sec==='reports'?'<p class="mu" style="margin:6px 0 0;font-size:13px">🔒 Эту жалобу видят только автор и администрация.</p>':''}</div>${stBtn}${delBtn}${menu}</div>${t.posts.map(post).join('')}${foot}`;
  const rf=$('#rf');
  if(rf){wireEditor(rf);rf.onsubmit=async e=>{e.preventDefault();const body=new FormData(e.target).get('t').trim();if(!body)return toast('Напишите текст ответа',1);const r=await sb.from('posts').insert({topic_id:t.id,author_id:S.id,body});if(r.error)return toast(em(r.error),1);await refresh();topic(id);toast('Ответ опубликован')}}
  const l2=$('#l2');if(l2)l2.onclick=e=>{e.preventDefault();modal('login')};
@@ -337,7 +339,7 @@ function topic(id){
   if(r.error)return toast('Реакции не включены: выполните reactions.sql в Supabase',1);await loadReacts();topic(id)});
  app.querySelectorAll('[data-sh]').forEach(b=>b.onclick=()=>{shown.add(+b.dataset.sh);topic(id)});
  app.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const u=location.href.split('#')[0]+'#/t/'+t.id;navigator.clipboard?navigator.clipboard.writeText(u).then(()=>toast('Ссылка на тему скопирована'),()=>toast('Не удалось скопировать',1)):toast('Не удалось скопировать',1)});
- app.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(!await uiConfirm('Удалить сообщение?','Это действие нельзя отменить.','Удалить',true))return;const r=await sb.from('posts').delete().eq('id',b.dataset.p).select('id');if(r.error||!r.data.length)return toast('Недостаточно прав для этого действия.',1);await refresh();topic(id)});
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{if(!await uiConfirm('Удалить сообщение?','Это действие нельзя отменить.','Удалить',true))return;const r=await sb.rpc('delete_post',{p_post:+b.dataset.p});if(r.error)return toast(modErr(r.error),1);await refresh();topic(id)});
  app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const pid=+b.dataset.ed,p=t.posts.find(x=>x.id===pid),box=b.closest('.pb').querySelector('.rich');if(!p||!box)return;
   const f=document.createElement('form');f.innerHTML=editor('t','edit'+pid,'Текст сообщения',5000)+'<div class="bt" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn sm" data-x>Отмена</button><button class="btn pr sm">Сохранить</button></div>';
   box.replaceWith(f);wireEditor(f);const ce=f.querySelector('.ce');ce.innerHTML=rich(p.t);ce.dispatchEvent(new Event('input'));ce.focus();
@@ -347,8 +349,8 @@ function topic(id){
   const v=await uiAsk({title:'Пожаловаться на сообщение',text:'Опишите, что нарушает правила. Жалобу увидят только модераторы.',fields:[{name:'r',label:'Причина',type:'textarea',ph:'Например: оскорбления, реклама, обман…',req:1,max:500}],ok:'Отправить',check:v=>v.r.trim().length<3?'Опишите причину подробнее':''});if(!v)return;
   const r=await sb.from('post_reports').insert({post_id:+b.dataset.rp,reporter:S.id,reason:v.r.trim()});if(r.error)return toast(r.error.code==='23505'?'Вы уже жаловались на это сообщение':modErr(r.error),1);toast('Жалоба отправлена модераторам')});
  const modAct=async k=>{const fail=m=>toast(m||'Недостаточно прав для этого действия.',1);
-  if(k==='pin'||k==='lock'){const r=await sb.from('topics').update(k==='pin'?{pinned:!t.pinned}:{locked:!t.locked}).eq('id',t.id).select('id');if(r.error||!r.data.length)return fail()}
-  else if(k==='del'){if(!await uiConfirm('Удалить тему?','Тема и все ответы будут удалены без возможности восстановления.','Удалить',true))return;const r=await sb.from('topics').delete().eq('id',t.id).select('id');if(r.error||!r.data.length)return fail();await refresh();location.hash='#/s/'+t.sec;toast('Тема удалена');return}
+  if(k==='pin'||k==='lock'){const r=await sb.rpc('set_topic_flags',{p_topic:t.id,p_pinned:k==='pin'?!t.pinned:null,p_locked:k==='lock'?!t.locked:null});if(r.error)return fail(modErr(r.error))}
+  else if(k==='del'){if(!await uiConfirm('Удалить тему?','Тема и все ответы будут удалены без возможности восстановления.','Удалить',true))return;const r=await sb.rpc('delete_topic',{p_topic:t.id});if(r.error)return fail(modErr(r.error));await refresh();location.hash='#/s/'+t.sec;toast('Тема удалена');return}
   else if(k==='label'){const v=await uiAsk({title:'Статус темы',fields:[{name:'l',label:'Статус',type:'select',options:[['','Без статуса']].concat(Object.keys(LB).map(x=>[x,LB[x][0]])),value:t.label||''}],ok:'Применить'});if(!v)return;const r=await sb.rpc('set_label',{p_topic:t.id,p_label:v.l||null});if(r.error)return fail(modErr(r.error))}
   else if(k==='move'){const v=await uiAsk({title:'Переместить тему',fields:[{name:'s',label:'Раздел',type:'select',options:ALL.filter(x=>x.id!==t.sec).map(x=>[x.id,x.t])}],ok:'Переместить'});if(!v)return;const r=await sb.rpc('move_topic',{p_topic:t.id,p_sec:v.s});if(r.error)return fail(modErr(r.error))}
   else if(k==='status'){const v=await uiAsk({title:'Статус жалобы',text:'Автор жалобы получит уведомление.',fields:[{name:'s',label:'Статус',type:'select',options:Object.keys(ST).map(x=>[x,ST[x][0]]),value:t.status||'new'}],ok:'Выдать статус'});if(!v)return;const r=await sb.rpc('set_report_status',{p_topic:t.id,p_status:v.s});if(r.error)return fail(modErr(r.error))}
@@ -376,7 +378,8 @@ function newTopic(id){
  $('#nf').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),title=d.get('h').trim(),body=d.get('t').trim();
   if(!body)return toast('Напишите текст темы',1);
   const r=await sb.rpc('create_topic',{p_sec:id,p_title:title,p_body:body,p_label:d.get('lb')||null});if(r.error)return toast(modErr(r.error),1);await done(r.data,title,body)}}
-const shown=new Set();
+const shown=new Set();let repF='all';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-f]');if(b){repF=b.dataset.f;route(true)}});
 const isOnline=p=>!!(p&&p.last_seen&&Date.now()-new Date(p.last_seen)<5*60000);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<2?'Только что':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':fdate(t)};
 const touch=()=>{if(S&&S.name)sb.rpc('touch_seen').then(()=>{},()=>{})};
@@ -426,12 +429,12 @@ function userPage(n,tab){
  if(ig)ig.onclick=async()=>{await toggleIgnore(n);userPage(n,tab)};
  bindDD(app);
  app.querySelectorAll('[data-mg]').forEach(b=>b.onclick=async()=>{document.querySelectorAll('.ddm').forEach(x=>x.hidden=true);const k=b.dataset.mg;let r;
-  if(k==='role'){const v=await uiAsk({title:'Роль участника',text:'Роль определяет права на форуме. Права администрации работают после входа с кодом 2FA.',fields:[{name:'r',label:'Роль',type:'select',options:['user','helper','moderator','curator','staff','admin'].map(x=>[x,RT[x]]),value:p.role}],ok:'Назначить'});if(!v)return;r=await sb.rpc('set_role',{target:p.id,new_role:v.r})}
-  else if(k==='ban'){const v=await uiAsk({title:'Блокировка аккаунта',text:'Игрок не сможет входить и писать. Все его сессии будут завершены.',fields:[{name:'h',label:'Срок',type:'select',options:[['1','1 час'],['24','1 день'],['168','7 дней'],['720','30 дней'],['0','Навсегда']],value:'24'},{name:'r',label:'Причина',type:'textarea',req:1,max:300,ph:'Что нарушил игрок'}],ok:'Заблокировать',danger:true});if(!v)return;r=await sb.rpc('ban_user',{target:p.id,p_hours:+v.h,reason:v.r.trim()})}
-  else if(k==='unban'){if(!await uiConfirm('Снять блокировку?','Игрок снова сможет входить и писать.','Снять'))return;r=await sb.rpc('unban_user',{target:p.id})}
-  else if(k==='deact'){if(!await uiConfirm('Деактивировать аккаунт?','Игрок не сможет входить. Его темы и сообщения останутся на форуме.','Деактивировать',true))return;r=await sb.rpc('set_active',{target:p.id,active:false})}
-  else if(k==='act'){r=await sb.rpc('set_active',{target:p.id,active:true})}
-  if(r&&r.error)return toast(modErr(r.error),1);await refresh();userPage(n,tab);toast('Готово')});
+  if(k==='role'){const v=await uiAsk({title:'Роль участника',text:'Роль определяет права на форуме. Права администрации работают после входа с кодом 2FA.',fields:[{name:'r',label:'Роль',type:'select',options:['user','helper','moderator','curator','staff','admin'].map(x=>[x,RT[x]]),value:p.role}],ok:'Назначить'});if(!v)return;r=await adminRpc('set_role',{target:p.id,new_role:v.r})}
+  else if(k==='ban'){const v=await uiAsk({title:'Блокировка аккаунта',text:'Игрок не сможет входить и писать. Все его сессии будут завершены.',fields:[{name:'h',label:'Срок',type:'select',options:[['1','1 час'],['24','1 день'],['168','7 дней'],['720','30 дней'],['0','Навсегда']],value:'24'},{name:'r',label:'Причина',type:'textarea',req:1,max:300,ph:'Что нарушил игрок'},{name:'n',label:'Для подтверждения введите ник: '+p.nick,type:'text',req:1}],ok:'Заблокировать',danger:true,check:v=>v.n.trim().toLowerCase()===p.nick.toLowerCase()?'':'Ник введён неверно'});if(!v)return;r=await adminRpc('ban_user',{target:p.id,p_hours:+v.h,reason:v.r.trim()})}
+  else if(k==='unban'){if(!await uiConfirm('Снять блокировку?','Игрок снова сможет входить и писать.','Снять'))return;r=await adminRpc('unban_user',{target:p.id})}
+  else if(k==='deact'){const v=await uiAsk({title:'Деактивировать аккаунт?',text:'Игрок не сможет входить. Его темы и сообщения останутся на форуме.',fields:[{name:'n',label:'Для подтверждения введите ник: '+p.nick,type:'text',req:1}],ok:'Деактивировать',danger:true,check:v=>v.n.trim().toLowerCase()===p.nick.toLowerCase()?'':'Ник введён неверно'});if(!v)return;r=await adminRpc('set_active',{target:p.id,active:false})}
+  else if(k==='act'){r=await adminRpc('set_active',{target:p.id,active:true})}
+  if(r&&r.cancelled)return;if(r&&r.error)return toast(modErr(r.error),1);await refresh();userPage(n,tab);toast('Готово')});
  if(tab==='activity'){
   const rows=topics.flatMap(t=>t.posts.map((x,i)=>({t,x,i}))).filter(o=>o.x.a===n).sort((a,b)=>b.x.ts-a.x.ts).slice(0,25);
   tc.innerHTML=`<div class="card" style="margin-top:22px">${rows.length?rows.map(o=>`<a class="trow" href="#/t/${o.t.id}" style="grid-template-columns:1fr 150px"><span class="rt"><b>${o.i?'Ответил(а) в теме':'Создал(а) тему'} «${esc(o.t.title)}»</b><small>${esc(o.x.t.replace(/\s+/g,' ').slice(0,140))}</small></span><span class="lt">${fdate(o.x.ts)}</span></a>`).join(''):'<div class="empty">Активности пока нет.</div>'}</div>`}
@@ -524,7 +527,29 @@ function verifyPage(){
   if(!error){clearInterval(wt);wait=null;sessionStorage.removeItem('rb_wait');await loadSession();if(pend){modal('mfa');return}await refresh();location.hash='#/confirmed'}
   else if(error.code!=='email_not_confirmed'&&!/confirm/i.test(error.message||''))clearInterval(wt)},12000)
 }
-const modErr=e=>/relation|does not exist|schema cache|Could not find the function/i.test((e&&e.message)||'')?'Эта функция не включена: выполните moderation.sql в Supabase.':em(e);
+const modErr=e=>{const m=(e&&e.message)||'';
+ if(/relation|does not exist|schema cache|Could not find the function/i.test(m))return 'Эта функция не включена: выполните moderation.sql и security_hardening.sql в Supabase.';
+ if(/reauth/i.test(m))return 'Нужно подтвердить действие кодом из приложения.';
+ if(/has replies/i.test(m))return 'В теме есть ответы других участников: удалить её может только модерация.';
+ if(/first post/i.test(m))return 'Первое сообщение удалить нельзя, удалите тему целиком.';
+ if(/not found/i.test(m))return 'Тема или сообщение не найдены (возможно, уже удалены).';
+ if(/forbidden/i.test(m))return 'Недостаточно прав. Проверьте, что вы вошли с кодом 2FA.';
+ if(/rate limit/i.test(m))return 'Слишком много действий за короткое время. Подождите немного.';
+ return m&&!/row-level|permission|denied/i.test(m)?'Ошибка: '+m.slice(0,140):em(e)};
+async function stepUp(){
+ const f=await sb.auth.mfa.listFactors(),fa=f.data&&f.data.totp&&f.data.totp[0];
+ if(!fa){toast('Включите двухфакторную защиту в профиле',1);return false}
+ for(let i=0;i<3;i++){
+  const v=await uiAsk({title:'Подтвердите действие кодом',text:'Это опасное действие. Введите 6-значный код из приложения-аутентификатора.',fields:[{name:'c',label:'Код',type:'text',ph:'123456',req:1}],ok:'Подтвердить',check:v=>/^\d{6}$/.test(v.c.trim())?'':'Код состоит из 6 цифр'});
+  if(!v)return false;
+  const ch=await sb.auth.mfa.challenge({factorId:fa.id});if(ch.error){toast('Не удалось начать проверку',1);return false}
+  const r=await sb.auth.mfa.verify({factorId:fa.id,challengeId:ch.data.id,code:v.c.trim()});
+  if(!r.error){await loadSession();return true}
+  toast('Неверный код',1)}
+ return false}
+async function adminRpc(fn,args){let r=await sb.rpc(fn,args);
+ if(r.error&&/reauth/i.test(r.error.message||'')){if(!await stepUp())return{error:{message:'cancelled'},cancelled:true};r=await sb.rpc(fn,args)}
+ return r}
 function mgMenu(p,me){if(!devOn()||p.role==='dev'||me)return '';
  return `<span class="dd"><button type="button" class="btn sm" data-dd="mg">${ic('gear')}Управление${ic('down','cv')}</button><div class="ddm" hidden><button type="button" data-mg="role">Изменить роль…</button>${isBanned(p)?'<button type="button" data-mg="unban">Снять блокировку</button>':'<button type="button" data-mg="ban">Заблокировать…</button>'}${p.state==='deactivated'?'<button type="button" data-mg="act">Активировать аккаунт</button>':'<button type="button" data-mg="deact">Деактивировать аккаунт</button>'}</div></span>`}
 async function modPage(tab){
