@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://lozbrticgjdxistzqyby.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="image" href="city.jpg">
 <title>Roblazing Online — форум проекта</title>
 <meta name="description" content="Официальное сообщество Roblazing Online: новости, правила, обновления, помощь новичкам и поддержка.">
@@ -213,6 +215,9 @@ dialog form select{margin-top:2px}
 .sb:hover{color:var(--ac);border-color:var(--ac)}.lk{width:13px;height:13px;color:#f43f5e;margin-left:6px;vertical-align:-2px}.sb .lk{margin:0}
 .gate{padding:26px 30px}.gate h3{margin:0 0 16px;font-size:19px}
 .gate form{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gate label{font-size:15px;color:var(--ink);font-weight:600}.gate input{max-width:380px;flex:1;min-width:220px}
+.skl{display:block;border-radius:14px;background:linear-gradient(90deg,#1a2138 25%,#232c4a 37%,#1a2138 63%);background-size:400% 100%;animation:shim 1.4s ease infinite}
+@keyframes shim{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skl-wrap{display:grid;gap:16px;margin:24px 0}.skl-wrap .skl{height:96px}
 dialog{background:linear-gradient(180deg,var(--p2),var(--p));color:var(--ink);border:1px solid var(--ln);border-radius:22px;padding:28px;width:min(430px,92vw);animation:rise .3s}
 dialog::backdrop{background:rgba(4,6,12,.75);backdrop-filter:blur(4px)}
 dialog h3{margin:0 0 6px;font-size:21px;font-weight:800}dialog form{display:grid;gap:14px;margin-top:18px}dialog p{margin:0;color:var(--mu)}
@@ -233,9 +238,9 @@ footer{border-top:1px solid var(--ln);margin-top:40px;padding:24px 0;color:var(-
 <nav id="nav"></nav><div id="auth"></div>
 </div></header>
 <main class="wrap" id="app"></main>
-<footer><div class="wrap"><span>© Roblazing Online · v19</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
+<footer><div class="wrap"><span>© Roblazing Online · v20</span><span>Неофициальный проект сообщества, не связан с Roblox Corporation</span></div></footer>
 <dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -36,10 +36,12 @@ const $=s=>document.querySelector(s),app=$('#app'),dlg=$('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 let profiles=[],topics=[],reacts=[],wall=[],wlikes=[],follows=[],ignores=[],S=null,pend=false,loadErr=false,lastLoad=0;
+let AVC={},avBusy=false,avAt=0;try{AVC=JSON.parse(localStorage.getItem('rb_avc')||'{}');avAt=+localStorage.getItem('rb_avt')||0}catch(e){}
+const saveAV=()=>{try{localStorage.setItem('rb_avc',JSON.stringify(AVC))}catch(e){}};
 const prof=n=>profiles.find(p=>p.nick===n)||{},disp=n=>prof(n).dn||n||'?',rl=n=>prof(n).role||'user';
 const hue=n=>[...String(n)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
 const imgOk=s=>typeof s==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s);
-const av=(n,c='')=>{const p=prof(n);return imgOk(p.av)?`<span class="av ${c}" style="background-image:url(${p.av})" role="img" aria-label="${esc(disp(n))}"></span>`:`<span class="av ${c}" style="background:linear-gradient(135deg,hsl(${hue(n)} 80% 58%),hsl(${hue(n)+45} 80% 42%))">${esc(disp(n)[0].toUpperCase())}</span>`};
+const av=(n,c='')=>{const p=prof(n);return imgOk(p.av)?`<span class="av ${c}" style="background-image:url(${p.av})" role="img" aria-label="${esc(disp(n))}"></span>`:`<span class="av ${c}" data-avn="${esc(n)}" style="background:linear-gradient(135deg,hsl(${hue(n)} 80% 58%),hsl(${hue(n)+45} 80% 42%))">${esc(disp(n)[0].toUpperCase())}</span>`};
 const RC={dev:'#3b82f6',admin:'#a855f7',staff:'#ef4444',curator:'#ec4899',moderator:'#22c55e',helper:'#f59e0b',user:'#8a95ae'},
 RT={dev:'Разработчик',admin:'Главный администратор',staff:'Администратор',curator:'Куратор',moderator:'Модератор',helper:'Хелпер',user:'Участник'},
 RTL={dev:'Руководство проекта',admin:'Главная администрация',staff:'Администрация проекта',curator:'Куратор проекта',moderator:'Модерация форума',helper:'Помощник',user:'Игрок'},
@@ -81,21 +83,35 @@ async function loadSession(){
  const {data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
  if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){pend=true;return}
  S={id:session.user.id,email:session.user.email,aal:a?a.currentLevel:'aal1',role:'user',name:''}}
-const PC='id,nick,dn,bio,av,role,created_at';
+const PC='id,nick,dn,bio,role,created_at';
 async function profQ(){let r=await sb.from('profiles').select(PC+',last_seen,state,banned_until');if(r.error)r=await sb.from('profiles').select(PC+',last_seen');if(r.error)r=await sb.from('profiles').select(PC);return r}
 const TC0='id,sec,title,pinned,created_at,updated_at,author:profiles!author_id(nick),posts(id,body,created_at,author:profiles!author_id(nick))';
 const TC1='id,sec,title,pinned,locked,label,status,created_at,updated_at,author:profiles!author_id(nick),posts(id,body,created_at,edited_at,author:profiles!author_id(nick))';
 async function topQ(){let r=await sb.from('topics').select(TC1).order('updated_at',{ascending:false}).limit(300);if(r.error)r=await sb.from('topics').select(TC0).order('updated_at',{ascending:false}).limit(300);return r}
-let rseq=0,rlast=Promise.resolve(),notes=[];
+let rseq=0,rlast=Promise.resolve(),notes=[],authReady=false;
 function refresh(){const my=++rseq,p=doRefresh(my);rlast=p;return p.then(()=>my===rseq?undefined:rlast)}
 async function doRefresh(my){
- const [a,b]=await Promise.all([profQ(),topQ()]);
+ const [a,b]=await Promise.all([profQ(),topQ(),loadReacts(),loadIgnores(),loadAccess(),loadNotes()]);
  if(my!==rseq)return;
  if(a.error||b.error){loadErr=true;return}
- loadErr=false;lastLoad=Date.now();profiles=a.data;
+ loadErr=false;lastLoad=Date.now();profiles=a.data;profiles.forEach(p=>{if(AVC[p.id])p.av=AVC[p.id]});
  topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?t.author.nick:'[удалён]',ts:+new Date(t.updated_at),pinned:t.pinned,locked:!!t.locked,label:t.label||null,status:t.status||null,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?p.author.nick:'[удалён]',t:p.body,ts:+new Date(p.created_at),ed:p.edited_at?+new Date(p.edited_at):0}))}));
- await loadReacts();await loadExtra();await loadAccess();
- if(S){const m=profiles.find(p=>p.id===S.id);S.name=m?m.nick:'';S.role=m?m.role:'user';await loadNotes();await loadBan()}}
+ if(S){const m=profiles.find(p=>p.id===S.id);S.name=m?m.nick:'';S.role=m?m.role:'user'}
+ loadAvatars().catch(()=>{});
+ if(S&&S.name)await loadBan()}
+async function loadIgnores(){if(!S){ignores=[];return}const r=await sb.from('ignores').select('user_id,target');ignores=r.error||!r.data?[]:r.data}
+async function loadAvatars(){
+ if(avBusy)return;
+ const stale=Date.now()-avAt>30*60000,ids=profiles.filter(p=>!(p.id in AVC)).map(p=>p.id);
+ if(!stale&&!ids.length)return;
+ avBusy=true;
+ try{const r=stale?await sb.from('profiles').select('id,av'):await sb.from('profiles').select('id,av').in('id',ids);
+  if(r.error||!r.data)return;
+  if(stale){AVC={};avAt=Date.now();try{localStorage.setItem('rb_avt',String(avAt))}catch(e){}}
+  r.data.forEach(x=>{AVC[x.id]=x.av||''});saveAV();
+  profiles.forEach(p=>{if(AVC[p.id])p.av=AVC[p.id]});patchAvatars()}
+ finally{avBusy=false}}
+function patchAvatars(){document.querySelectorAll('.av[data-avn]').forEach(el=>{const p=prof(el.dataset.avn);if(imgOk(p.av)){el.setAttribute('style','background-image:url('+p.av+')');el.textContent='';el.removeAttribute('data-avn')}})}
 async function loadAccess(){access=new Set();if(!S)return;const r=await sb.from('section_access').select('sec').eq('user_id',S.id);if(!r.error&&r.data)access=new Set(r.data.map(x=>x.sec))}
 async function loadNotes(){if(!S)return;const r=await sb.from('notifications').select('id,kind,body,link,read,created_at').order('created_at',{ascending:false}).limit(30);notes=r.error||!r.data?[]:r.data}
 async function loadBan(){if(!S||!S.name)return;const p=prof(S.name);S.ban=null;if(isBanned(p)||p.state==='deactivated'){const r=await sb.from('bans').select('reason,until,kind').eq('user_id',S.id).order('created_at',{ascending:false}).limit(1);S.ban=r.data&&r.data[0]||null}}
@@ -105,6 +121,7 @@ function chrome(){
  const k=location.hash.split('/')[1]||'';
  const nav=[['','Форум','chat'],['members','Участники','users'],['rules','Правила','book']];if(mod())nav.push(['mod','Модерация','shield']);
  $('#nav').innerHTML=nav.map(([h,t,i])=>`<a href="#/${h}" class="${(k===h||(h===''&&['s','t','new'].includes(k)))?'on':''}">${ic(i)}<span>${t}</span></a>`).join('');
+ if(!authReady){$('#auth').innerHTML='<span class="skl" style="width:170px;height:38px;display:inline-block"></span>';return}
  const un=notes.filter(x=>!x.read).length,safe=l=>/^#\//.test(l||'')?l:'#/';
  const bell=S&&S.name?`<span class="dd"><button type="button" class="btn sm bell" data-dd="nt" aria-label="Уведомления">${ic('bell')}${un?`<i class="bdg">${un>9?'9+':un}</i>`:''}</button><div class="ddm nlist" hidden>${notes.length?notes.map(x=>`<a href="${esc(safe(x.link))}" data-n="${x.id}" class="${x.read?'':'un'}"><span>${esc(x.body)}</span><small>${ago(+new Date(x.created_at))}</small></a>`).join('')+'<button type="button" data-nall>Отметить все прочитанными</button>':'<div class="mu" style="padding:14px">Уведомлений пока нет</div>'}</div></span>`:'';
  $('#auth').innerHTML=S&&S.name?`<div class="me">${bell}<a class="chip" href="#/profile" aria-label="Мой профиль">${av(S.name)}<span>${esc(disp(S.name))}</span></a><button class="btn sm" id="out" aria-label="Выйти">${ic('out')}</button></div>`:`<div class="me"><button class="btn" id="li">${ic('login')}Войти</button><button class="btn pr" id="rg">Регистрация</button></div>`;
@@ -149,6 +166,7 @@ function modal(kind){
   }finally{btn.disabled=false}}
 }
 const cnt=id=>topics.filter(t=>t.sec===id),pcnt=id=>cnt(id).reduce((a,t)=>a+t.posts.length,0);
+const skelHtml=()=>'<div class="skl-wrap"><span class="skl"></span><span class="skl"></span><span class="skl"></span></div>';
 const heroHtml=()=>`<section class="card hero" style="--d:0"><div class="hc"><h1>Форум проекта</h1><p>Официальное сообщество Roblazing Online</p><div class="search">${ic('search')}<input id="q" placeholder="Поиск по форуму..." autocomplete="off" aria-label="Поиск по форуму"><div id="res"></div></div></div></section>`;
 const tot=x=>[x,...(x.sub||[])].reduce((a,y)=>a+cnt(y.id).length,0),totP=x=>[x,...(x.sub||[])].reduce((a,y)=>a+pcnt(y.id),0);
 function secRow(x){const all=[x,...(x.sub||[])].flatMap(y=>cnt(y.id)),t=[...all].sort((a,b)=>b.ts-a.ts)[0],lk=x.lock&&!hasAcc(x.id);
@@ -414,7 +432,10 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 const isOnline=p=>!!(p&&p.last_seen&&Date.now()-new Date(p.last_seen)<5*60000);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<2?'Только что':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':fdate(t)};
 const touch=()=>{if(S&&S.name)sb.rpc('touch_seen').then(()=>{},()=>{})};
-async function loadExtra(){
+let extraP=null,extraAt=0;
+const ensureExtra=()=>(extraP&&Date.now()-extraAt<30000)?extraP:loadExtra();
+function loadExtra(){extraAt=Date.now();return extraP=loadExtra0()}
+async function loadExtra0(){
  const r=await Promise.all([sb.from('wall').select('id,profile_id,author_id,parent_id,body,created_at').order('created_at',{ascending:true}).limit(800),sb.from('wall_likes').select('wall_id,user_id'),sb.from('follows').select('follower,target'),S?sb.from('ignores').select('user_id,target'):Promise.resolve({data:[]})]);
  [wall,wlikes,follows,ignores]=r.map(x=>x.error||!x.data?[]:x.data)}
 const isFollow=n=>!!S&&follows.some(f=>f.follower===S.id&&f.target===prof(n).id),isIgnore=n=>!!S&&ignores.some(x=>x.user_id===S.id&&x.target===prof(n).id);
@@ -442,7 +463,7 @@ document.addEventListener('click',async e=>{
  const g=e.target.closest('[data-go]');if(g){const n=g.dataset.go;hidePop();location.hash='#/u/'+n;return}
  const f=e.target.closest('[data-fl]');if(f){const n=f.dataset.fl;await toggleFollow(n);showPop(n,popEl);route(true);return}
  const i=e.target.closest('[data-ig]');if(i){const n=i.dataset.ig;await toggleIgnore(n);showPop(n,popEl);route(true);return}
- const u=e.target.closest('[data-u]');if(u){e.preventDefault();popEl=u;showPop(u.dataset.u,u);return}
+ const u=e.target.closest('[data-u]');if(u){e.preventDefault();popEl=u;ensureExtra().then(()=>showPop(u.dataset.u,u));return}
  if(!e.target.closest('#pop'))hidePop()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
 function members(){
@@ -536,8 +557,8 @@ function profile(){
  $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Выберите файл изображения',1);if(f.size>1e7)return toast('Файл больше 10 МБ',1);
   const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);im=i;rot=0;ox=0;oy=0;zm=1;sync()};i.onerror=()=>toast('Не удалось открыть изображение',1);i.src=u};
  $('#sp').onclick=async()=>{if(!im)return toast('Сначала выберите фото',1);const o=document.createElement('canvas');o.width=o.height=160;o.getContext('2d').drawImage(cv,0,0,160,160);let u=o.toDataURL('image/jpeg',.82);if(u.length>28000)u=o.toDataURL('image/jpeg',.55);
-  const r=await sb.from('profiles').update({av:u}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось сохранить фото',1);await refresh();chrome();toast('Фото сохранено')};
- $('#dp').onclick=async()=>{const r=await sb.from('profiles').update({av:null}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось удалить фото',1);im=null;rot=0;ox=0;oy=0;zm=1;sync();await refresh();chrome();toast('Фото удалено')};
+  const r=await sb.from('profiles').update({av:u}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось сохранить фото',1);AVC[S.id]=u;saveAV();await refresh();chrome();toast('Фото сохранено')};
+ $('#dp').onclick=async()=>{const r=await sb.from('profiles').update({av:null}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось удалить фото',1);AVC[S.id]='';saveAV();im=null;rot=0;ox=0;oy=0;zm=1;sync();await refresh();chrome();toast('Фото удалено')};
 }
 function rules(){app.innerHTML=`<div class="crumbs"><a href="#/">Форум</a>/<span>Правила</span></div><div class="ph"><span class="tile" style="--c:#8b5cf6">${ic('book')}</span><div><h1>Правила форума</h1><p>Прочитайте перед тем, как писать</p></div></div><ol class="rl">${RULES.map((r,i)=>`<li class="card" style="--d:${i}"><div><b>${r[0]}</b><span>${r[1]}</span></div></li>`).join('')}</ol>`}
 function nf(){app.innerHTML=`<div class="card nf" style="margin-top:40px"><div class="big">404</div><h2>Страница не найдена</h2><p>Такой страницы нет, либо тема или профиль были удалены. Вернитесь на главную форума.</p><div class="bt"><a class="btn pr" href="#/">На главную</a><a class="btn" href="#/members">Участники</a></div></div>`}
@@ -607,14 +628,19 @@ const banner=()=>{let h='';
  return h};
 function route(keep){const [,k,a,b]=location.hash.split('/');if(!keep)hidePop();chrome();
  if(loadErr){app.innerHTML=`<div class="card empty" style="margin-top:40px">${ic('warn')}<h2>Не удалось загрузить форум</h2><button class="btn pr" id="rt">Повторить</button></div>`;$('#rt').onclick=async()=>{await refresh();route()};return}
- if(!k)home();else if(k==='s')section(a);else if(k==='t')topic(a);else if(k==='new')newTopic(a);else if(k==='members')members();else if(k==='rules')rules();else if(k==='profile')profile();else if(k==='verify')verifyPage();else if(k==='confirmed')confirmedPage(false);else if(k==='linkbad')confirmedPage(true);else if(k==='u')userPage(a,b);else if(k==='mod')modPage(a);else nf();
+ if(!k)home();else if(k==='s')section(a);else if(k==='t')topic(a);else if(k==='new')newTopic(a);else if(k==='members')members();else if(k==='rules')rules();else if(k==='profile')profile();else if(k==='verify')verifyPage();else if(k==='confirmed')confirmedPage(false);else if(k==='linkbad')confirmedPage(true);else if(k==='u'){const h0=location.hash;if(!(extraP&&Date.now()-extraAt<30000))app.innerHTML=skelHtml();ensureExtra().then(()=>{if(location.hash===h0){userPage(a,b);const bn2=banner();if(bn2)app.insertAdjacentHTML('afterbegin',bn2)}})}else if(k==='mod')modPage(a);else nf();
  const bn=banner();if(bn)app.insertAdjacentHTML('afterbegin',bn);if(!keep)window.scrollTo(0,0)}
 async function init(){
  if(!sb){app.innerHTML=`<div class="card box" style="margin-top:40px"><h2 style="margin:0">Форум не настроен</h2><p class="mu" style="margin:0">Впишите адрес проекта и публичный ключ Supabase в начале app.js. Подробности в README.md.</p></div>`;return}
  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>modal('newpw'),0)});
- if(!location.hash||location.hash==='#/')app.innerHTML=heroHtml().replace(' id="q"','').replace('<input','<input disabled');
- await loadSession();await refresh();
+ const T0=performance.now();chrome();
+ if(!location.hash||location.hash==='#/')app.innerHTML=heroHtml().replace(' id="q"','').replace('<input','<input disabled')+skelHtml();else app.innerHTML=skelHtml();
+ await loadSession();authReady=true;chrome();
+ await refresh();console.info('Форум: данные загружены за '+Math.round(performance.now()-T0)+' мс');
  if(/[?&]code=|error_code=|[#&]error=/.test(LAND)&&!/index\.html$/.test(LOCP))history.replaceState(null,'',LOCP+(/error/.test(LAND)?'#/linkbad':'#/confirmed'));
  route();if(pend)modal('mfa');touch();setInterval(touch,120000);setInterval(pollNotes,60000);
- addEventListener('hashchange',async()=>{if(Date.now()-lastLoad>5000)await refresh();route()})}
+ addEventListener('hashchange',async()=>{const age=Date.now()-lastLoad;
+  if(age>60000){await refresh();route();return}
+  route();
+  if(age>5000)refresh().then(()=>{const busy=document.querySelector('dialog[open]')||[...document.querySelectorAll('.ce')].some(c=>c.textContent.trim())||(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName));if(!busy)route(true)})})}
 init();
