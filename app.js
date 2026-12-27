@@ -148,7 +148,7 @@ function modal(kind){
  dlg.innerHTML=`${tabs}<h3>${F[0]}</h3><p>${F[1]}</p><form id="f">${F[2]}<div class="err" id="e" role="alert"></div><button class="btn pr">${F[3]}</button></form>${kind==='login'?'<p style="margin-top:12px"><a href="#" id="fg" style="color:var(--ac2)">Забыли пароль?</a></p>':''}<p style="margin-top:12px"><a href="#" id="x">Закрыть</a></p>`;
  dlg.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>modal(b.dataset.k));
  $('#x').onclick=e=>{e.preventDefault();dlg.close()};const fg=$('#fg');if(fg)fg.onclick=e=>{e.preventDefault();modal('forgot')};
- if(!dlg.open)dlg.showModal();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+ if(!dlg.open)dlg.showModal();dlg.onclick=null;dlg.oncancel=e=>{if([...dlg.querySelectorAll('input')].some(i=>i.value))e.preventDefault()};
  const err=m=>{$('#e').textContent=m},btn=dlg.querySelector('form .pr');
  $('#f').onsubmit=async ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target));btn.disabled=true;
   try{
@@ -161,7 +161,7 @@ function modal(kind){
    else if(kind==='mfa'){const {data:f}=await sb.auth.mfa.listFactors(),fa=f&&f.totp&&f.totp[0];if(!fa)return err('Двухфакторная защита не найдена.');
     const ch=await sb.auth.mfa.challenge({factorId:fa.id});if(ch.error)return err('Не удалось начать проверку.');
     const v=await sb.auth.mfa.verify({factorId:fa.id,challengeId:ch.data.id,code:d.c.trim()});if(v.error)return err('Неверный код.');await after()}
-   else if(kind==='forgot'){await sb.auth.resetPasswordForEmail(d.e.trim(),{redirectTo:BASE+'index.html'});dlg.close();toast('Если такая почта есть, мы отправили ссылку')}
+   else if(kind==='forgot'){await sb.auth.resetPasswordForEmail(d.e.trim(),{redirectTo:BASE+'reset.html'});dlg.close();toast('Если такая почта есть, мы отправили ссылку')}
    else{const {error}=await sb.auth.updateUser({password:d.p});if(error)return err('Не удалось сменить пароль. Запросите новую ссылку.');dlg.close();await loadSession();await refresh();route();toast('Пароль изменён')}
   }finally{btn.disabled=false}}
 }
