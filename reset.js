@@ -2,14 +2,17 @@
 // Страница восстановления пароля. Адрес и публичный ключ те же, что в app.js (ключ публичный, секретных ключей здесь нет).
 const SB_URL='https://lozbrticgjdxistzqyby.supabase.co',SB_KEY='sb_publishable_17BpXFEOehlaYM8wG1GZ6A_prOUUqGG';
 const LAND=location.search+location.hash,HAS_CODE=/[?&]code=/.test(LAND),HAS_ERR=/error/i.test(LAND);
+const Q=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.replace(/^#/,'')),TH=Q.get('token_hash'),TYPE=Q.get('type'),ECODE=H.get('error_code')||Q.get('error_code')||'',EDESC=H.get('error_description')||Q.get('error_description')||'';
+const REF=(SB_URL.match(/^https:\/\/([^.]+)\./)||[])[1]||'';
+let HAD_VER=false;try{HAD_VER=!!localStorage.getItem('sb-'+REF+'-auth-token-code-verifier')}catch(e){}
 const MEM={},SAFE={getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}return k in MEM?MEM[k]:null},setItem:(k,v)=>{MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}},removeItem:k=>{delete MEM[k];try{localStorage.removeItem(k)}catch(e){}}};
 const box=document.getElementById('box'),BASE=location.origin+location.pathname.replace(/[^/]*$/,'');
 const show=h=>{box.innerHTML=h},er=m=>{const x=document.getElementById('er');if(x)x.textContent=m};
 const head=(t,p)=>'<a class="lg" href="./"><i>R</i>ROBLAZING ONLINE</a><h1>'+t+'</h1><p>'+p+'</p>';
 if(!window.supabase){show(head('Не удалось загрузить страницу','Проверьте интернет и обновите страницу.'));return}
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storage:SAFE,flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
-function askEmail(note){
- show(head('Восстановление пароля','Введите почту от аккаунта: мы отправим ссылку для создания нового пароля.')+(note?'<div class="note">'+note+'</div>':'')+'<form id="f"><label>Почта<input name="e" type="email" autocomplete="email" required></label><div class="err" id="er" role="alert"></div><button class="b">Отправить ссылку</button></form><a class="sub" href="./">Вернуться на форум</a>');
+function askEmail(note,tech){
+ show(head('Восстановление пароля','Введите почту от аккаунта: мы отправим ссылку для создания нового пароля.')+(note?'<div class="note">'+note+(tech?'<div class="tech">Причина: '+String(tech).replace(/[<>&"']/g,'')+'</div>':'')+'</div>':'')+'<form id="f"><label>Почта<input name="e" type="email" autocomplete="email" required></label><div class="err" id="er" role="alert"></div><button class="b">Отправить ссылку</button></form><a class="sub" href="./">Вернуться на форум</a>');
  document.getElementById('f').onsubmit=async ev=>{ev.preventDefault();const bt=ev.target.querySelector('button'),e=new FormData(ev.target).get('e').trim();bt.disabled=true;
   const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:BASE+'reset.html'});bt.disabled=false;
   if(r.error&&/rate|seconds|limit/i.test(r.error.message||''))return er('Слишком часто. Подождите минуту и повторите.');
@@ -34,9 +37,18 @@ function newPass(){
    return er('Не удалось сменить пароль. Запросите новую ссылку.')}
   await sb.auth.signOut();
   show(head('Пароль изменён','Теперь войдите на форуме с новым паролем.')+'<a class="b" href="./">Перейти на форум</a>')}}
+async function afterLink(){const a=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data;return a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'?needMfa():newPass()}
 (async()=>{
+ // Вариант 1: ссылка с token_hash (работает в любом браузере, нужен шаблон письма из инструкции)
+ if(TH&&TYPE==='recovery'){
+  const r=await sb.auth.verifyOtp({token_hash:TH,type:'recovery'});
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(r.error)return askEmail(r.error.code==='otp_expired'||/expired|invalid/i.test(r.error.message||'')?'Ссылка устарела или уже использована. Запросите новую.':'Не удалось открыть ссылку. Запросите новую.',r.error.code||r.error.message);
+  return afterLink()}
+ // Вариант 2: стандартная ссылка с code (работает только в том браузере, где запрашивали сброс, и только последняя)
  let ses=null;try{const r=await sb.auth.getSession();ses=r.data&&r.data.session}catch(e){}
- if(HAS_CODE&&ses){const a=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data;return a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'?needMfa():newPass()}
- if(HAS_CODE||HAS_ERR)return askEmail('Ссылка недействительна, устарела или открыта в другом браузере. Запросите новую ссылку и откройте письмо в этом же браузере.');
+ if(HAS_CODE&&ses)return afterLink();
+ if(HAS_CODE)return askEmail(HAD_VER?'Не удалось открыть ссылку: она устарела или уже использована. Запросите новую.':'Эта ссылка открыта не в том браузере, где запрашивали сброс, либо после неё был запрошен новый сброс (работает только последняя ссылка). Запросите новую и откройте письмо в этом же браузере.','code, ключ проверки в браузере: '+(HAD_VER?'есть':'нет'));
+ if(HAS_ERR)return askEmail(ECODE==='otp_expired'?'Ссылка устарела или уже использована. Запросите новую.':'Не удалось открыть ссылку. Запросите новую.',ECODE||EDESC||'error');
  askEmail()})();
 })();
