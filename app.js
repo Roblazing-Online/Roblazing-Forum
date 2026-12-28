@@ -518,14 +518,15 @@ function profile(){
  <div class="bt"><button type="button" class="btn sm" id="rl">${ic('rl')}Повернуть влево</button><button type="button" class="btn sm" id="rr">${ic('rr')}Вправо</button></div>
  <div class="bt"><label class="btn sm" style="cursor:pointer;color:var(--ink)">${ic('img')}Выбрать фото<input type="file" id="fi" accept="image/*" hidden></label><button type="button" class="btn pr sm" id="sp">Сохранить фото</button><button type="button" class="btn sm dg" id="dp">Удалить</button></div>
  <span class="mu" style="font-size:13px;text-align:center">Двигайте фото мышью или пальцем прямо на превью</span></div>
- <div class="fl"><form class="card box" id="f1" style="--d:2"><h3 style="margin:0;font-size:18px">Основное</h3><div class="two"><label>Отображаемое имя<input name="dn" maxlength="32" value="${esc(p.dn||'')}" placeholder="${esc(n)}"></label><label>Никнейм<input name="nick" pattern="[A-Za-z0-9_]{3,24}" value="${esc(n)}" required></label></div><label>Описание<textarea name="bio" maxlength="300" style="min-height:110px" placeholder="Расскажите о себе">${esc(p.bio||'')}</textarea></label><div><button class="btn pr">Сохранить</button></div></form>
+ <div class="fl"><form class="card box" id="f1" style="--d:2"><h3 style="margin:0;font-size:18px">Основное</h3><div class="two"><label>Отображаемое имя<input name="dn" maxlength="32" value="${esc(p.dn||'')}" placeholder="${esc(n)}"><span style="font-weight:400;font-size:12px;color:var(--mu)">${ADMINS.includes(S.role)?'Можно использовать пробелы.':'Без пробелов, например Иван_Петров. Пробелы доступны администрации.'}</span></label><label>Никнейм<input name="nick" pattern="[A-Za-z0-9_]{3,24}" value="${esc(n)}" required></label></div><label>Описание<textarea name="bio" maxlength="300" style="min-height:110px" placeholder="Расскажите о себе">${esc(p.bio||'')}</textarea></label><div><button class="btn pr">Сохранить</button></div></form>
  <form class="card box" id="f2" style="--d:3"><h3 style="margin:0;font-size:18px">Смена пароля</h3><div class="two"><label>Новый пароль (от 12 символов)<input name="n1" type="password" minlength="12" autocomplete="new-password" required></label><label>Повторите пароль<input name="n2" type="password" minlength="12" autocomplete="new-password" required></label></div><div class="err" id="e2" role="alert"></div><div><button class="btn pr">Сменить пароль</button></div></form>
  <div class="card box" id="mf" style="--d:4"><span class="mu">Загрузка…</span></div></div></div>`;
- $('#f1').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),dn=d.dn.trim(),nick=d.nick.trim();
+ $('#f1').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),dn=d.dn.replace(/\s+/g,' ').trim(),nick=d.nick.trim();
   if(dn&&dn.length<2)return toast('Отображаемое имя — от 2 символов',1);
+  if(/\s/.test(dn)&&!ADMINS.includes(S.role))return toast('Пробелы в отображаемом имени доступны только администрации. Используйте _, например Иван_Петров',1);
   if(!/^[A-Za-z0-9_]{3,24}$/.test(nick))return toast('Никнейм: 3–24 символа, латиница, цифры, _',1);
   const r=await sb.from('profiles').update({nick,dn:dn||null,bio:d.bio.trim()||null}).eq('id',S.id).select('id');
-  if(r.error)return toast(r.error.code==='23505'?'Этот никнейм занят':'Никнейм недопустим или занят',1);
+  if(r.error)return toast(profErr(r.error),1);
   if(!r.data.length)return toast('Не удалось сохранить',1);
   await refresh();toast('Профиль сохранён');route()};
  $('#f2').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),er=$('#e2');
@@ -579,6 +580,8 @@ function verifyPage(){
   if(!error){clearInterval(wt);wait=null;sessionStorage.removeItem('rb_wait');await loadSession();if(pend){modal('mfa');return}await refresh();location.hash='#/confirmed'}
   else if(error.code!=='email_not_confirmed'&&!/confirm/i.test(error.message||''))clearInterval(wt)},12000)
 }
+const profErr=e=>{const m=(e&&e.message)||'';
+ return e&&e.code==='23505'?'Этот никнейм занят':/dn spaces/i.test(m)?'Пробелы в отображаемом имени доступны только администрации. Используйте _, например Иван_Петров':/reserved nick/i.test(m)?'Этот никнейм зарезервирован':/profiles_dn_check/i.test(m)?'Отображаемое имя: от 2 до 32 символов':/profiles_nick_check/i.test(m)?'Никнейм: 3–24 символа, латиница, цифры, _':/profiles_bio_check/i.test(m)?'Описание: не длиннее 300 символов':'Не удалось сохранить профиль'};
 const modErr=e=>{const m=(e&&e.message)||'';
  if(/relation|does not exist|schema cache|Could not find the function/i.test(m))return 'Эта функция не включена: выполните moderation.sql, security_hardening.sql и gov_sections.sql в Supabase.';
  if(/reauth/i.test(m))return 'Нужно подтвердить действие кодом из приложения.';
