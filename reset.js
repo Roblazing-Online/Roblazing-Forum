@@ -1,5 +1,6 @@
 (function(){'use strict';
 // Страница восстановления пароля. Адрес и публичный ключ те же, что в app.js (ключ публичный, секретных ключей здесь нет).
+if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5));
 const SB_URL='https://lozbrticgjdxistzqyby.supabase.co',SB_KEY='sb_publishable_17BpXFEOehlaYM8wG1GZ6A_prOUUqGG';
 const LAND=location.search+location.hash,HAS_CODE=/[?&]code=/.test(LAND),HAS_ERR=/error/i.test(LAND);
 const Q=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.replace(/^#/,'')),TH=Q.get('token_hash'),TYPE=Q.get('type'),ECODE=H.get('error_code')||Q.get('error_code')||'',EDESC=H.get('error_description')||Q.get('error_description')||'';

@@ -4,6 +4,7 @@
 // Секретный ключ service_role сюда вставлять НЕЛЬЗЯ.
 const SB_URL='https://lozbrticgjdxistzqyby.supabase.co',SB_KEY='sb_publishable_17BpXFEOehlaYM8wG1GZ6A_prOUUqGG';
 const LAND=location.search+location.hash,LOCP=location.pathname;
+if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https:'+location.href.slice(5));
 try{if(top!==self)top.location=self.location}catch(e){document.documentElement.innerHTML=''}
 // Хранилище сессии через собственный код сайта: защита браузера от трекинга блокирует доступ к storage для скриптов с чужого CDN.
 const MEM={},SAFE={getItem:k=>{try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}return k in MEM?MEM[k]:null},setItem:(k,v)=>{MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}},removeItem:k=>{delete MEM[k];try{localStorage.removeItem(k)}catch(e){}}};
@@ -83,6 +84,7 @@ async function loadSession(){
  const {data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
  if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2'){pend=true;return}
  S={id:session.user.id,email:session.user.email,aal:a?a.currentLevel:'aal1',role:'user',name:''}}
+const NICK_RE=/^[A-Za-z0-9_]{3,24}$/,sn=n=>NICK_RE.test(n)?n:'[удалён]';
 const PC='id,nick,dn,bio,role,created_at';
 async function profQ(){let r=await sb.from('profiles').select(PC+',last_seen,state,banned_until');if(r.error)r=await sb.from('profiles').select(PC+',last_seen');if(r.error)r=await sb.from('profiles').select(PC);return r}
 const TC0='id,sec,title,pinned,created_at,updated_at,author:profiles!author_id(nick),posts(id,body,created_at,author:profiles!author_id(nick))';
@@ -94,8 +96,8 @@ async function doRefresh(my){
  const [a,b]=await Promise.all([profQ(),topQ(),loadReacts(),loadIgnores(),loadAccess(),loadNotes()]);
  if(my!==rseq)return;
  if(a.error||b.error){loadErr=true;return}
- loadErr=false;lastLoad=Date.now();profiles=a.data;profiles.forEach(p=>{if(AVC[p.id])p.av=AVC[p.id]});
- topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?t.author.nick:'[удалён]',ts:+new Date(t.updated_at),pinned:t.pinned,locked:!!t.locked,label:t.label||null,status:t.status||null,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?p.author.nick:'[удалён]',t:p.body,ts:+new Date(p.created_at),ed:p.edited_at?+new Date(p.edited_at):0}))}));
+ loadErr=false;lastLoad=Date.now();profiles=a.data.filter(p=>NICK_RE.test(p.nick));profiles.forEach(p=>{if(AVC[p.id])p.av=AVC[p.id]});
+ topics=b.data.map(t=>({id:t.id,sec:t.sec,title:t.title,author:t.author?sn(t.author.nick):'[удалён]',ts:+new Date(t.updated_at),pinned:t.pinned,locked:!!t.locked,label:t.label||null,status:t.status||null,posts:(t.posts||[]).sort((x,y)=>x.created_at<y.created_at?-1:1).map(p=>({id:p.id,a:p.author?sn(p.author.nick):'[удалён]',t:p.body,ts:+new Date(p.created_at),ed:p.edited_at?+new Date(p.edited_at):0}))}));
  if(S){const m=profiles.find(p=>p.id===S.id);S.name=m?m.nick:'';S.role=m?m.role:'user'}
  loadAvatars().catch(()=>{});
  if(S&&S.name)await loadBan()}
@@ -516,7 +518,7 @@ function profile(){
  <div class="pf"><div class="card ed" style="--d:1"><h3 style="margin:0;font-size:18px">Фото профиля</h3><canvas id="cv" width="256" height="256" aria-label="Предпросмотр фото"></canvas>
  <div class="ctl"><label>Размер<input type="range" id="zm" min="1" max="3" step=".01" value="1"></label><label>Сдвиг по горизонтали<input type="range" id="ox" min="-128" max="128" value="0"></label><label>Сдвиг по вертикали<input type="range" id="oy" min="-128" max="128" value="0"></label></div>
  <div class="bt"><button type="button" class="btn sm" id="rl">${ic('rl')}Повернуть влево</button><button type="button" class="btn sm" id="rr">${ic('rr')}Вправо</button></div>
- <div class="bt"><label class="btn sm" style="cursor:pointer;color:var(--ink)">${ic('img')}Выбрать фото<input type="file" id="fi" accept="image/*" hidden></label><button type="button" class="btn pr sm" id="sp">Сохранить фото</button><button type="button" class="btn sm dg" id="dp">Удалить</button></div>
+ <div class="bt"><label class="btn sm" style="cursor:pointer;color:var(--ink)">${ic('img')}Выбрать фото<input type="file" id="fi" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label><button type="button" class="btn pr sm" id="sp">Сохранить фото</button><button type="button" class="btn sm dg" id="dp">Удалить</button></div>
  <span class="mu" style="font-size:13px;text-align:center">Двигайте фото мышью или пальцем прямо на превью</span></div>
  <div class="fl"><form class="card box" id="f1" style="--d:2"><h3 style="margin:0;font-size:18px">Основное</h3><div class="two"><label>Отображаемое имя<input name="dn" maxlength="32" value="${esc(p.dn||'')}" placeholder="${esc(n)}"><span style="font-weight:400;font-size:12px;color:var(--mu)">${ADMINS.includes(S.role)?'Можно использовать пробелы.':'Без пробелов, например Иван_Петров. Пробелы доступны администрации.'}</span></label><label>Никнейм<input name="nick" pattern="[A-Za-z0-9_]{3,24}" value="${esc(n)}" required></label></div><label>Описание<textarea name="bio" maxlength="300" style="min-height:110px" placeholder="Расскажите о себе">${esc(p.bio||'')}</textarea></label><div><button class="btn pr">Сохранить</button></div></form>
  <form class="card box" id="f2" style="--d:3"><h3 style="margin:0;font-size:18px">Смена пароля</h3><div class="two"><label>Новый пароль (от 12 символов)<input name="n1" type="password" minlength="12" autocomplete="new-password" required></label><label>Повторите пароль<input name="n2" type="password" minlength="12" autocomplete="new-password" required></label></div><div class="err" id="e2" role="alert"></div><div><button class="btn pr">Сменить пароль</button></div></form>
@@ -555,7 +557,7 @@ function profile(){
  let drag=false;const cl=v=>Math.max(-128,Math.min(128,v));
  cv.onpointerdown=e=>{drag=true;cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>{drag=false};
  cv.onpointermove=e=>{if(!drag||!im)return;const k=256/cv.getBoundingClientRect().width;ox=cl(ox+e.movementX*k);oy=cl(oy+e.movementY*k);sync()};
- $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Выберите файл изображения',1);if(f.size>1e7)return toast('Файл больше 10 МБ',1);
+ $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!['image/jpeg','image/png','image/webp','image/gif'].includes(f.type))return toast('Подойдут только JPG, PNG, WebP или GIF',1);if(f.size>5e6)return toast('Файл больше 5 МБ',1);
   const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);im=i;rot=0;ox=0;oy=0;zm=1;sync()};i.onerror=()=>toast('Не удалось открыть изображение',1);i.src=u};
  $('#sp').onclick=async()=>{if(!im)return toast('Сначала выберите фото',1);const o=document.createElement('canvas');o.width=o.height=160;o.getContext('2d').drawImage(cv,0,0,160,160);let u=o.toDataURL('image/jpeg',.82);if(u.length>28000)u=o.toDataURL('image/jpeg',.55);
   const r=await sb.from('profiles').update({av:u}).eq('id',S.id).select('id');if(r.error||!r.data.length)return toast('Не удалось сохранить фото',1);AVC[S.id]=u;saveAV();await refresh();chrome();toast('Фото сохранено')};
@@ -583,7 +585,7 @@ function verifyPage(){
 const profErr=e=>{const m=(e&&e.message)||'';
  return e&&e.code==='23505'?'Этот никнейм занят':/dn spaces/i.test(m)?'Пробелы в отображаемом имени доступны только администрации. Используйте _, например Иван_Петров':/reserved nick/i.test(m)?'Этот никнейм зарезервирован':/profiles_dn_check/i.test(m)?'Отображаемое имя: от 2 до 32 символов':/profiles_nick_check/i.test(m)?'Никнейм: 3–24 символа, латиница, цифры, _':/profiles_bio_check/i.test(m)?'Описание: не длиннее 300 символов':'Не удалось сохранить профиль'};
 const modErr=e=>{const m=(e&&e.message)||'';
- if(/relation|does not exist|schema cache|Could not find the function/i.test(m))return 'Эта функция не включена: выполните moderation.sql, security_hardening.sql и gov_sections.sql в Supabase.';
+ if(/relation|does not exist|schema cache|Could not find the function/i.test(m))return 'Эта функция не включена: выполните moderation.sql, security_hardening.sql, gov_sections.sql и security_hardening2.sql в Supabase.';
  if(/reauth/i.test(m))return 'Нужно подтвердить действие кодом из приложения.';
  if(/has replies/i.test(m))return 'В теме есть ответы других участников: удалить её может только модерация.';
  if(/first post/i.test(m))return 'Первое сообщение удалить нельзя, удалите тему целиком.';
@@ -611,10 +613,15 @@ function mgMenu(p,me){if(!devOn()||p.role==='dev'||me)return '';
 async function modPage(tab){
  if(!mod())return nf();
  tab=tab||'reports';
- const tabs=[['reports','Жалобы на сообщения']].concat(staff()?[['log','Журнал действий']]:[]);
+ const tabs=[['reports','Жалобы на сообщения']].concat(staff()?[['log','Журнал действий']]:[]).concat(devOn()?[['security','Безопасность']]:[]);
  const head=`<div class="crumbs"><a href="#/">Форум</a>/<span>Модерация</span></div><div class="ph"><span class="tile" style="--c:#a855f7">${ic('shield')}</span><div><h1>Модерация</h1><p>Жалобы на сообщения и действия администрации</p></div></div><nav class="ptabs card" style="margin-bottom:18px">${tabs.map(([k,x])=>`<a href="#/mod/${k}" class="${k===tab?'on':''}">${x}</a>`).join('')}</nav>`;
  app.innerHTML=head+'<div class="card empty"><span class="mu">Загрузка…</span></div>';
  const nm=id=>{const u=profiles.find(x=>x.id===id);return u?u.nick:'—'},here=()=>location.hash.split('/')[1]==='mod';
+ if(tab==='security'&&devOn()){
+  const r=await sb.rpc('security_events',{p_limit:100});if(!here())return;
+  const FL={new_ip:['Новый IP','#f59e0b'],many_accounts_ip:['Много аккаунтов с одного IP','#ef4444'],burst:['Серия входов','#ef4444']};
+  const dev=u=>{u=u||'';const b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'?',o=/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Mac OS/.test(u)?'macOS':/Linux/.test(u)?'Linux':'';return b+(o?' · '+o:'')};
+  app.innerHTML=head+`<div class="card box" style="margin-bottom:16px"><span class="mu" style="font-size:13px">Входы в аккаунты: IP, устройство и пометки подозрительных. Неудачные попытки входа Supabase хранит в своей панели: Logs → Auth.</span></div><div class="card">${r.error?`<div class="empty">${esc(modErr(r.error))}</div>`:r.data.length?r.data.map(x=>`<div class="mrow"><div class="rt" style="min-width:0;flex:1"><b>${esc(x.nick||'—')} <span class="mu">${esc(RT[x.role]||'')}</span></b><small>${esc(x.ip||'IP неизвестен')} · ${esc(dev(x.ua))} · ${x.aal==='aal2'?'с кодом 2FA':'без кода'}</small>${(x.flags||[]).map(f=>FL[f]?pill(FL[f][0],FL[f][1]):'').join('')}</div><span class="mu">${fdate(x.created_at)}</span></div>`).join(''):'<div class="empty">Записей пока нет. Журнал заполняется с момента выполнения security_hardening2.sql.</div>'}</div>`;return}
  if(tab==='log'&&staff()){
   const r=await sb.from('mod_log').select('id,actor,action,target,ref,details,created_at').order('created_at',{ascending:false}).limit(100);if(!here())return;
   const AC={delete_topic:'удалил(а) тему',delete_post:'удалил(а) сообщение',ban:'заблокировал(а)',unban:'снял(а) блокировку с',deactivate:'деактивировал(а)',activate:'активировал(а)',role:'изменил(а) роль у',report_status:'изменил(а) статус жалобы от',move:'переместил(а) тему'};
